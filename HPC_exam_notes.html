@@ -5502,6 +5502,29 @@ void Mat_vect_mult(double local_A[], double local_x[], double local_y[],
 <tr><td>Dot product (<code class="nw">float</code>)<span class="zh">点积（单精度）</span></td><td><code>s += a[i] * b[i];</code></td><td>8 B (<code class="nw">s</code> in reg)</td><td>2</td><td>4</td><td>0.25</td></tr>
 </tbody>
 </table></div>
+<pre><code class="language-c">// Classic Roofline code-balance kernels (Slides 16–17; scalar s stays in a register)
+// 经典 Roofline 代码平衡度核函数（课件第 16–17 页；标量 s 驻留寄存器）
+
+/* Example 1: Vector addition (double = 8 B) -&gt; 24 B / 1 FLOP = 24 B/F, I = 0.042 FLOP/B */
+double a[], b[];
+for (i = 0; i &lt; N; ++i) a[i] = a[i] + b[i];
+
+/* Example 2: Scaled vector addition / DAXPY -&gt; 24 B / 2 FLOPs = 12 B/F, I = 0.083 FLOP/B */
+double a[], b[];
+for (i = 0; i &lt; N; ++i) a[i] += s * b[i];
+
+/* Slide 16: Sum of squares (double = 8 B)   -&gt;  8 B / 2 FLOPs =  4 B/F, I = 0.25 FLOP/B  */
+double s = 0, a[];
+for (i = 0; i &lt; N; ++i) s = s + a[i] * a[i];
+
+/* Example 3: Sum of squares (float = 4 B)   -&gt;  4 B / 2 FLOPs =  2 B/F, I = 0.50 FLOP/B  */
+float s = 0, a[];
+for (i = 0; i &lt; N; ++i) s += a[i] * a[i];
+
+/* Example 4: Dot product (float = 4 B)      -&gt;  8 B / 2 FLOPs =  4 B/F, I = 0.25 FLOP/B  */
+float s = 0, a[], b[];
+for (i = 0; i &lt; N; ++i) s += a[i] * b[i];
+</code></pre>
 <div class="callout example"><div class="callout-head"><span class="kind"><span class="en">Worked Example</span><span class="zo">例题</span></span><span class="title"><span class="en">Basic Roofline: \(P_{\text{peak}} = 4\text{ GFLOP/s}\), \(b_S = 10\text{ GB/s}\), <code class="nw">double</code> sum of squares</span><span class="zh">基础 Roofline 计算：\(P_{\text{peak}} = 4\text{ GFLOP/s}\)、\(b_S = 10\text{ GB/s}\)，双精度平方和</span></span></div><div class="callout-body"><ul>
 <li>Knee (ridge point): \(I^* = P_{\text{peak}} / b_S = 4 / 10 = 0.4\text{ FLOP/byte}\).<span class="zh">拐点：\(I^* = P_{\text{peak}} / b_S = 4 / 10 = 0.4\text{ FLOP/byte}\)。</span></li>
 <li>Kernel <code>for (i=0; i&lt;N; ++i) s = s + a[i]*a[i];</code> (<code class="nw">double</code>): reads 8 B (<code class="nw">a[i]</code>) and performs 2 FLOPs per iteration \(\implies B_C = 4\text{ B/F}\), \(I = 0.25\text{ FLOP/B} &lt; 0.4\) (memory-bound).<span class="zh">核函数每迭代读 8 B（<code class="nw">a[i]</code>）、算 2 FLOP \(\implies B_C = 4\text{ B/F}\)，\(I = 0.25\text{ FLOP/B} &lt; 0.4\)（访存受限）。</span></li>
@@ -5528,8 +5551,23 @@ void Mat_vect_mult(double local_A[], double local_x[], double local_y[],
 </tbody>
 </table></div>
 <ul>
-<li><strong>GPU reminder — two distinct memory interfaces (<a class="xref" href="#sec-13_gpu_memory-2">§13.2</a>–<a class="xref" href="#sec-13_gpu_memory-3">§13.3</a>):</strong> a layout can coalesce <strong>global loads</strong> (varying <code class="nw">tx</code> advances columns, e.g. <code class="nw">B[(k0+ty)*N + (col0+tx)]</code> instead of strided <code class="nw">B[(k0+tx)*N + fixedCol]</code>) yet still serialize in <strong>shared memory</strong> via 32-way bank conflicts (<code class="nw">bank = word_idx % 32</code>); remember that many lanes reading the <em>same</em> word is a conflict-free <strong>broadcast</strong>.<span class="zh"><strong>GPU 补充——两类独立访存接口（<a class="xref" href="#sec-13_gpu_memory-2">§13.2</a>–<a class="xref" href="#sec-13_gpu_memory-3">§13.3</a>）：</strong>访存布局可以满足<strong>全局内存合并</strong>（让 <code class="nw">tx</code> 沿列递增，如 <code class="nw">B[(k0+ty)*N + (col0+tx)]</code> 而非跨步 <code class="nw">B[(k0+tx)*N + fixedCol]</code>），却仍可能在<strong>共享内存</strong>里触发 32 路 bank 冲突（<code class="nw">bank = word_idx % 32</code>）；多通道读<em>同一地址</em>是无冲突<strong>广播</strong>。</span></li>
+<li><strong>GPU reminder — two distinct memory interfaces (<a class="xref" href="#sec-13_gpu_memory-2">§13.2</a>–<a class="xref" href="#sec-13_gpu_memory-3">§13.3</a>):</strong> a layout can coalesce <strong>global loads</strong> (varying <code class="nw">tx</code> advances columns) yet still serialize in <strong>shared memory</strong> via 32-way bank conflicts (<code class="nw">bank = word_idx % 32</code>); many lanes reading the <em>same</em> word is a conflict-free <strong>broadcast</strong>. Full <code class="nw">naive</code> and <code class="nw">tiled16</code> CUDA kernels from Lecture 22 Slides 3–5 are in <a class="xref" href="#sec-14_gpu_gemm-1">§14.1</a> (<code class="nw">reg128</code> in <a class="xref" href="#sec-14_gpu_gemm-3">§14.3</a>).<span class="zh"><strong>GPU 补充——两类独立访存接口（<a class="xref" href="#sec-13_gpu_memory-2">§13.2</a>–<a class="xref" href="#sec-13_gpu_memory-3">§13.3</a>）：</strong>访存布局可以满足<strong>全局内存合并</strong>（让 <code class="nw">tx</code> 沿列递增），却仍可能在<strong>共享内存</strong>里触发 32 路 bank 冲突（<code class="nw">bank = word_idx % 32</code>）；多通道读<em>同一地址</em>是无冲突<strong>广播</strong>。第 22 讲第 3–5 页的完整 <code class="nw">naive</code> 与 <code class="nw">tiled16</code> CUDA 代码见 <a class="xref" href="#sec-14_gpu_gemm-1">§14.1</a>（<code class="nw">reg128</code> 见 <a class="xref" href="#sec-14_gpu_gemm-3">§14.3</a>）。</span></li>
 </ul>
+<pre><code class="language-cuda">// CPU software prefetching (Slide 25) &amp; GPU coalesced vs strided global loads (Slides 6–7)
+// CPU 软件预取（第 25 页）与 GPU 全局内存合并 vs 跨步加载对比（第 6–7 页）
+
+/* CPU software prefetching (Memory ceiling 3) */
+#pragma prefetch
+#include &lt;immintrin.h&gt;
+void _mm_prefetch(char const* p, int i);
+
+/* GPU coalesced tile loads: adjacent tx lanes -&gt; consecutive columns (offsets 0, 1, ..., 7) */
+As[ty][tx] = A[row * K + (k0 + tx)];
+Bs[ty][tx] = B[(k0 + ty) * N + (col0 + tx)];   // COALESCED / row segments
+
+/* GPU uncoalesced / strided load: adjacent tx lanes jump by row stride N (offsets 0, 32, ..., 224) */
+val = B[(k0 + tx) * N + fixedCol];             // UNCOALESCED / strided (avoid!)
+</code></pre>
 
 <h2 id="sec-17_roofline-3" data-num="17.3"><span class="en">Refined Roofline, Write Allocate &amp; Optimization Path</span> <span class="prio p3">★★★</span><span class="zh">精细 Roofline、写分配与四步优化路径</span></h2>
 <div class="callout formula"><div class="callout-head"><span class="kind"><span class="en">Formula</span><span class="zo">公式</span></span><span class="title"><span class="en">Refined Roofline Model</span><span class="zh">精细 Roofline 模型</span></span></div><div class="callout-body"><p><span class="math display">\[\text{Expected } P = \min\!\big(P_{\max},\; I \times b_S\big) = \min\!\left(P_{\max},\; \frac{b_S}{B_C}\right)\]</span></p>
@@ -5540,7 +5578,12 @@ void Mat_vect_mult(double local_A[], double local_x[], double local_y[],
 <li>Multiple roofs can apply to one program: different memory paths (L3 cache BW, max memory BW, read-only memory BW) give different inclined roofs; different applicable \(P_{\max}\) values (<code class="nw">peak</code>, <code class="nw">no SIMD</code>, <code class="nw">no ADD, no SIMD</code>) give different horizontal ceilings.<span class="zh">同一程序可对应多条屋顶线：不同存储路径（L3 缓存带宽、最大内存带宽、只读内存带宽）对应不同斜线；不同适用 \(P_{\max}\)（<code class="nw">peak</code>、<code class="nw">no SIMD</code>、<code class="nw">no ADD, no SIMD</code>）对应不同水平线。</span></li>
 </ul>
 </div></div>
-<div class="callout example"><div class="callout-head"><span class="kind"><span class="en">Worked Example</span><span class="zo">例题</span></span><span class="title"><span class="en">Refined Roofline with Write Allocate: Vector Triad <code class="nw">A(:) = B(:) + C(:) * D(:)</code> (14-core Haswell @ 2.3 GHz)</span><span class="zh">含写分配的精细 Roofline：向量三元组 <code class="nw">A(:) = B(:) + C(:) * D(:)</code>（14 核 Haswell @ 2.3 GHz）</span></span></div><div class="callout-body"><ol>
+<div class="callout example"><div class="callout-head"><span class="kind"><span class="en">Worked Example</span><span class="zo">例题</span></span><span class="title"><span class="en">Refined Roofline with Write Allocate: Vector Triad <code class="nw">A(:) = B(:) + C(:) * D(:)</code> (14-core Haswell @ 2.3 GHz)</span><span class="zh">含写分配的精细 Roofline：向量三元组 <code class="nw">A(:) = B(:) + C(:) * D(:)</code>（14 核 Haswell @ 2.3 GHz）</span></span></div><div class="callout-body">
+<pre><code class="language-c">// Vector triad (double = 8 B): 3 reads (B,C,D) + 1 write (A) + 1 write-allocate read (A) = 40 B / 2 FLOPs
+for (int i = 0; i &lt; N; ++i)
+  A[i] = B[i] + C[i] * D[i];   // B_C = 40 / 2 = 20 B/FLOP,  I = 0.05 FLOP/B
+</code></pre>
+<ol>
 <li><strong>Write-allocate traffic (<code class="nw">double</code> = 8 B/word):</strong> naïvely there are 3 reads (<code class="nw">B, C, D</code>) + 1 write (<code class="nw">A</code>) = 4 words. On a cache miss when writing <code class="nw">A[i]</code>, the CPU first loads <code class="nw">A</code>'s cache line from DRAM (<strong>write allocate</strong> = \(+1\) extra read word) \(\implies (4 + 1) = 5\text{ words} = 40\text{ B}\) per 2 FLOPs (<code class="nw">*</code> and <code class="nw">+</code>).<span class="zh"><strong>写分配流量（<code class="nw">double</code> = 8 B/字）：</strong>表面看是 3 读（<code class="nw">B, C, D</code>）+ 1 写（<code class="nw">A</code>）= 4 字；但写 <code class="nw">A[i]</code> 发生缓存未命中时，CPU 会先从 DRAM 读入 <code class="nw">A</code> 所在缓存行（<strong>写分配 write allocate</strong> = 多 \(+1\) 字读取）\(\implies (4 + 1) = 5\text{ 字} = 40\text{ B}\) 对应 2 FLOPs（乘和加）。</span></li>
 <li><strong>Code balance &amp; intensity:</strong> \(B_C = 40\text{ B} / 2\text{ FLOPs} = \mathbf{20\text{ B/FLOP}}\), so \(I = 1/20 = \mathbf{0.05\text{ FLOP/B}}\).<span class="zh"><strong>代码平衡度与强度：</strong>\(B_C = 40/2 = \mathbf{20\text{ B/FLOP}}\)，故 \(I = \mathbf{0.05\text{ FLOP/B}}\)。</span></li>
 <li><strong>Bandwidth limit (full-chip \(b_S = 50\text{ GB/s}\)):</strong> \(I \times b_S = 0.05 \times 50 = \mathbf{2.5\text{ GFLOP/s}}\) — only <strong>0.5%</strong> of nominal chip peak (\(14 \times 36.8 = 515.2\text{ GFLOP/s}\)).<span class="zh"><strong>带宽上限（全片 \(b_S = 50\text{ GB/s}\)）：</strong>\(I \times b_S = 0.05 \times 50 = \mathbf{2.5\text{ GFLOP/s}}\)——仅为名义全片峰值（\(14 \times 36.8 = 515.2\text{ GFLOP/s}\)）的 <strong>0.5%</strong>。</span></li>
