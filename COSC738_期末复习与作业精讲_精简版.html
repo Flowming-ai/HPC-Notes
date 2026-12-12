@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSC 738 期末复习精简摘要版 · 9 大题核心速览</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="../HPC-Notes/assets/katex/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root{
+  --bg:#f6f8fc; --card:#ffffff; --fg:#1a2230; --muted:#5c677a;
+  --line:#e1e6f0; --code-bg:#0f172a; --code-fg:#e6eefc;
+  --accent:#1d4ed8; --accent-soft:#eef3ff;
+  --good:#157347; --good-soft:#ebf8f1;
+  --warn:#9a5b00; --warn-soft:#fff7e8;
+  --purple:#6438b5; --purple-soft:#f3effd;
+  --shadow:0 2px 12px rgba(15,23,42,.05);
+  --mono:"JetBrains Mono","Fira Code","Cascadia Code",Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#0e121a; --card:#161c28; --fg:#e6ecf5; --muted:#9aa6ba;
+  --line:#283246; --code-bg:#090d14; --code-fg:#dbe7ff;
+  --accent:#6ea4ff; --accent-soft:#192845;
+  --good:#4ade80; --good-soft:#132a1f;
+  --warn:#fbbf24; --warn-soft:#2c2211;
+  --purple:#c3a0ff; --purple-soft:#241a3a;
+  --shadow:0 2px 14px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  font-size:15.5px; line-height:1.82;
+}
+#progress{
+  position:fixed; top:0; left:0; height:3px; width:0; z-index:1000;
+  background:linear-gradient(90deg,var(--accent),#10b981);
+}
+.layout{display:grid; grid-template-columns:256px minmax(0,1fr); min-height:100vh}
+
+/* 左侧简洁目录 */
+nav.toc{
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  background:var(--card); border-right:1px solid var(--line);
+  padding:18px 14px 32px; font-size:13.5px;
+}
+nav.toc .brand{font-size:15.5px; font-weight:800; color:var(--accent); margin-bottom:2px}
+nav.toc .sub{font-size:12px; color:var(--muted); margin-bottom:12px}
+nav.toc input{
+  width:100%; padding:7px 10px; border-radius:7px; border:1px solid var(--line);
+  background:var(--bg); color:var(--fg); font-size:12.8px; margin-bottom:9px;
+}
+nav.toc .btns{display:flex; gap:6px; margin-bottom:10px}
+nav.toc button{
+  flex:1; padding:6px 8px; font-size:12px; border-radius:6px; cursor:pointer;
+  border:1px solid var(--line); background:var(--bg); color:var(--fg); font-weight:600;
+}
+nav.toc button:hover{border-color:var(--accent); color:var(--accent)}
+nav.toc .prog{
+  font-size:12.2px; color:var(--good); font-weight:700; margin-bottom:10px;
+  padding:6px 10px; background:var(--good-soft); border-radius:6px; text-align:center;
+}
+nav.toc .switchbox{
+  font-size:12px; line-height:1.6; margin-bottom:12px; padding:8px 10px;
+  border-radius:7px; background:var(--accent-soft); border:1px solid var(--line);
+}
+nav.toc .switchbox a{display:inline; padding:0; color:var(--accent); font-weight:600; text-decoration:none}
+nav.toc .switchbox a:hover{text-decoration:underline}
+nav.toc .grp{
+  font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.04em;
+  margin:14px 4px 5px;
+}
+nav.toc a.item{
+  display:block; text-decoration:none; color:var(--fg); padding:6px 9px;
+  border-radius:6px; margin:2px 0; line-height:1.4;
+}
+nav.toc a.item:hover{background:var(--accent-soft); color:var(--accent)}
+nav.toc a.item.active{background:var(--accent-soft); color:var(--accent); font-weight:700}
+
+/* 主区：留白充足、不拥挤 */
+main{max-width:920px; width:100%; margin:0 auto; padding:32px 36px 96px}
+.hero{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:24px 28px; box-shadow:var(--shadow); margin-bottom:28px;
+}
+.hero .tag{
+  display:inline-block; font-size:12px; font-weight:700; color:var(--accent);
+  background:var(--accent-soft); padding:3px 10px; border-radius:999px; margin-bottom:8px;
+}
+.hero h1{margin:2px 0 8px; font-size:24px; line-height:1.35}
+.hero p{margin:4px 0 0; color:var(--muted); font-size:14.6px}
+
+/* 每一题一张清爽大卡片 */
+section.pcard{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:24px 28px; margin-bottom:26px; box-shadow:var(--shadow);
+}
+.phead{
+  display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap;
+  gap:8px; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:18px;
+}
+.phead h2{margin:0; font-size:19.5px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.pnum{
+  background:var(--accent); color:#fff; font-size:12.5px; font-weight:800;
+  padding:3px 10px; border-radius:7px;
+}
+.meta{font-size:12.8px; color:var(--muted)}
+.meta a{color:var(--accent); text-decoration:none; font-weight:600; margin-left:8px}
+.meta a:hover{text-decoration:underline}
+
+h3.subh{
+  font-size:15px; font-weight:800; margin:18px 0 8px; color:var(--accent);
+  display:flex; align-items:center; gap:6px;
+}
+h3.subh.sol{color:var(--good)}
+
+ul.clean, ol.clean{margin:6px 0 14px; padding-left:21px}
+ul.clean li, ol.clean li{margin:7px 0}
+
+/* 单条核心公式条 */
+.fstrip{
+  background:var(--accent-soft); border-left:4px solid var(--accent);
+  border-radius:8px; padding:11px 16px; margin:12px 0 16px; font-size:14.6px;
+}
+
+/* 解题结果列表 */
+.sollist{
+  background:var(--good-soft); border-left:4px solid var(--good);
+  border-radius:8px; padding:13px 18px; margin:10px 0 14px;
+}
+.sollist ul{margin:0; padding-left:19px}
+.sollist li{margin:7px 0}
+
+/* 一句话注意 / 项目关联 */
+.note{
+  background:var(--warn-soft); border-left:4px solid var(--warn);
+  border-radius:8px; padding:9px 14px; margin:12px 0; font-size:13.9px;
+}
+.proj{
+  background:var(--purple-soft); border-left:4px solid var(--purple);
+  border-radius:8px; padding:9px 14px; margin:12px 0; font-size:13.9px;
+}
+
+/* 简洁表格 */
+.tw{overflow-x:auto; margin:10px 0 14px}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th,td{border:1px solid var(--line); padding:8px 12px; text-align:left; vertical-align:middle}
+th{background:var(--bg); font-weight:700}
+
+code{
+  font-family:var(--mono); font-size:.89em; background:rgba(148,163,184,.16);
+  padding:1.5px 5px; border-radius:4px;
+}
+pre{
+  background:var(--code-bg); color:var(--code-fg); padding:13px 16px; border-radius:9px;
+  overflow-x:auto; font-family:var(--mono); font-size:13.2px; line-height:1.58; margin:10px 0 14px;
+}
+pre code{background:none; padding:0; color:inherit; font-size:inherit}
+
+/* 折叠区：英文原题 + 英文简答（默认折叠，保持页面清爽） */
+details.drawer{
+  border:1px solid var(--line); border-radius:9px; background:var(--bg);
+  margin:12px 0 10px; overflow:hidden;
+}
+details.drawer summary{
+  cursor:pointer; padding:9px 14px; font-size:13.5px; font-weight:700; color:var(--muted);
+  display:flex; justify-content:space-between; align-items:center; user-select:none;
+}
+details.drawer summary:hover{color:var(--accent)}
+details.drawer .dbody{
+  padding:13px 16px; border-top:1px solid var(--line); background:var(--card); font-size:14px;
+}
+.dbody .qorig{
+  color:var(--muted); font-size:13.5px; padding-bottom:10px; margin-bottom:10px;
+  border-bottom:1px dashed var(--line);
+}
+.copybtn{
+  font-size:11.8px; padding:2px 9px; border-radius:5px; border:1px solid var(--line);
+  background:var(--card); color:var(--fg); cursor:pointer;
+}
+.copybtn:hover{border-color:var(--accent); color:var(--accent)}
+
+/* 单题掌握勾选 */
+.chk{
+  display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:10px;
+  border-top:1px dashed var(--line); font-size:13.6px; color:var(--muted); cursor:pointer;
+}
+.chk input{width:16px; height:16px; accent-color:var(--good); cursor:pointer}
+.chk.done{color:var(--good); font-weight:600}
+
+.hidden{display:none!important}
+@media (max-width:920px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static; height:auto; border-right:0; border-bottom:1px solid var(--line)}
+  main{padding:20px 16px 64px}
+  section.pcard{padding:18px 18px}
+}
+@media print{
+  nav.toc,#progress{display:none}
+  .layout{display:block}
+  details.drawer .dbody{display:block!important}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="layout">
+
+<nav class="toc" aria-label="摘要目录">
+  <div class="brand">COSC 738 复习摘要版</div>
+  <div class="sub">低密度 · 抓重点 · 9 题快速过完</div>
+  <input id="search" type="search" placeholder="搜索关键词（如 bank, roofline）">
+  <div class="btns">
+    <button id="toggleDrawer" type="button">展开英文原题/答法</button>
+    <button id="themeBtn" type="button">深浅色</button>
+  </div>
+  <div class="prog" id="progBox">已过完题目：0 / 9</div>
+  <div class="switchbox">
+    📖 <b>版本切换：</b><br>
+    <a id="lnkDetailed" href="COSC738_期末复习与作业精讲.html">切到 9 题零基础详讲版 →</a><br>
+    <a id="lnkExamNotes" href="HPC_exam_notes.html">按章极简笔记</a> ·
+    <a id="lnkFullNotes" href="HPC_notes.html">19 章完整笔记</a>
+  </div>
+
+  <div class="grp">考前速查</div>
+  <a class="item" href="#part0">0 · 考场规则、单位与 9 大公式</a>
+
+  <div class="grp">CPU 与分布式（20 分）</div>
+  <a class="item" href="#prob1">题 1 · OpenMP 矩阵乘法 (10分)</a>
+  <a class="item" href="#prob2">题 2 · MPI 分布式矩阵乘 (10分)</a>
+
+  <div class="grp">GPU 与 CUDA（36 分）</div>
+  <a class="item" href="#prob3">题 3 · GPU 架构与二维索引 (10分)</a>
+  <a class="item" href="#prob4">题 4 · Warp、占用率与访存 (12分)</a>
+  <a class="item" href="#prob5">题 5 · 共享内存分块 GEMM (14分)</a>
+
+  <div class="grp">Roofline 与 AI 系统（44 分）</div>
+  <a class="item" href="#prob6">题 6 · Roofline 性能分析 (8分)</a>
+  <a class="item" href="#prob7">题 7 · Transformer 与分块注意力 (14分)</a>
+  <a class="item" href="#prob8">题 8 · 脉动阵列与 Tensor Core (10分)</a>
+  <a class="item" href="#prob9">题 9 · Amdahl + Roofline 联考 (12分)</a>
+</nav>
+
+<main>
+
+<div class="hero">
+  <span class="tag">COSC 738 · HW#2 &amp; Final Exam Summary</span>
+  <h1>COSC 738 期末复习精简摘要版（按 9 题串联核心考点）</h1>
+  <p>本版只保留每道题<b>最核心的 3～4 个概念要点、必背公式和关键计算结论</b>，方便快速通读与考前冲刺。若某处需要查看完整背景推导，点击每题右上角的「查看详讲版本题」即可定位过去；英文原题与英文标准简答默认折叠在每题底部，可按需展开。</p>
+</div>
+
+<!-- ==================== Part 0 ==================== -->
+<section class="pcard searchable" id="part0">
+  <div class="phead">
+    <h2><span class="pnum">Part 0</span> 考场 3 条规则、单位换算与全卷公式摘要</h2>
+    <span class="meta">180 分钟 · 满分 100 分 · 闭卷 + 普通计算器</span>
+  </div>
+
+  <ul class="clean">
+    <li><b>下标与行优先规则</b>：所有下标从 <code>0</code> 开始（如第 2 题 \(C^{(2)}\) 指第 3 列乘第 3 行）；\(M\times N\) 行优先矩阵元素 \((r,c)\) 的一维下标固定为 <code>r * N + c</code>（乘列数 \(N\)）。</li>
+    <li><b>矩阵乘法运算量与有效数字</b>：<code>1 MAC = 2 FLOPs</code>（1 乘 + 1 加），故 \((M\times K)(K\times N)\) 固定为 \(2MNK\text{ FLOPs}\)。所有小数结果保留 <b>3 位有效数字</b>并写清单位。</li>
+    <li><b>十进制与二进制单位区分</b>：速率/带宽/题 6/8b/9 用十进制（\(1\text{ GB}=10^9\text{ B}\)，\(1\text{ TB}=10^{12}\text{ B}\)，且 \(\text{TFLOP/s}\div\text{TB/s}=\text{FLOP/B}\)，\(\text{GFLOPs}\div\text{TFLOP/s}=\text{ms}\)）；片上容量与题 4a/5b/7b,c 用二进制（\(1\text{ KiB}=1024\text{ B}\)，\(1\text{ MiB}=2^{20}=1{,}048{,}576\text{ B}\)）。</li>
+  </ul>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:14%">题号</th><th style="width:28%">核心主题</th><th>必背公式摘要</th></tr></thead>
+      <tbody>
+        <tr><td><b>题 1</b></td><td>OpenMP 矩阵乘与调度</td><td>输出级 <code>collapse(2)</code> 免归约；内积 <code>reduction(+:sum)</code>；总耗时 \(= \max_t W_t\)</td></tr>
+        <tr><td><b>题 2</b></td><td>MPI 外积切分与归约</td><td>\(C = \sum_{r=0}^{K-1} A_{:,r}B_{r,:}\)；串行接收 \(P-1\) 步 vs 二叉树归约 \(\lceil\log_2 P\rceil\) 步</td></tr>
+        <tr><td><b>题 3</b></td><td>CUDA 二维网格索引</td><td>\(G_x=\lceil N/B_x\rceil\)；全局启动号 \(\text{myID}=bT+t\) \(\neq\) 矩阵下标 \(rN+c\)</td></tr>
+        <tr><td><b>题 4</b></td><td>Warp、占用率与访存</td><td>\(W_{\text{blk}}=\lceil T_{\text{blk}}/32\rceil\)（不跨块）；占用率 \(= R\cdot W_{\text{blk}}/64\)；Bank \(= w\bmod 32\)</td></tr>
+        <tr><td><b>题 5</b></td><td>共享内存分块 GEMM</td><td>分块省 \(T\) 倍输入读取：\(B_{\text{tiled}} = \frac{8MNK}{T} + 4MN\)；双 <code>__syncthreads()</code> 防 RAW/WAR</td></tr>
+        <tr><td><b>题 6</b></td><td>Roofline 屋顶线模型</td><td>\(P \le \min(P_{\max},\; b\cdot I)\)，拐点 \(I^* = P_{\max}/b\)，饱和带宽 \(b_{\text{sat}} = P_{\max}/I\)</td></tr>
+        <tr><td><b>题 7</b></td><td>Transformer 与分块注意力</td><td>融合 QKV：\(\text{FLOPs}=6LD^2\)，\(B=8LD+6D^2\)；8 头注意力 \(\text{FLOPs}=4L^2D\)</td></tr>
+        <tr><td><b>题 8</b></td><td>输出驻留脉动阵列</td><td>到达周期 \(t=1+i+j+k\)；总周期 \(T=K+2N-2\)；利用率 \(U=\frac{K}{K+2N-2}\)</td></tr>
+        <tr><td><b>题 9</b></td><td>Amdahl + Roofline 联考</td><td>\(S_{\text{app}}(s)=\frac{1}{f_s+p/s} \le \frac{1}{f_s}\)；拐点 \(I=I^*\) 处必须同时提升算力与带宽</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ==================== Problem 1 ==================== -->
+<section class="pcard searchable" id="prob1">
+  <div class="phead">
+    <h2><span class="pnum">Problem 1</span> OpenMP 多线程矩阵乘法与循环调度</h2>
+    <span class="meta">10 分（4+3+3）· 第 6/9/10 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob1">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>变量默认作用域与数据竞争</b>：在 <code>#pragma omp parallel for</code> 外部声明的变量默认为所有线程共享（<code>shared</code>）；在循环体内声明的变量为每线程私有（<code>private</code>）。多线程同时无保护更新共享变量 <code>sum += ...</code> 会发生数据竞争（读写覆盖丢失）。</li>
+    <li><b>两种并行粒度对比</b>：
+      <b>输出级并行</b>用 <code>collapse(2)</code> 把外层 <code>(i, j)</code> 两层循环合并分给各线程，每线程独立用私有 <code>sum</code> 算完一个 \(C_{i,j}\)，无跨线程累加，无需 <code>reduction</code>；
+      <b>内积级并行</b>只并行单个输出元素的内层 <code>k</code> 循环，必须加 <code>reduction(+:sum)</code> 为每线程建私有副本并在结束时自动相加。</li>
+    <li><b>循环调度与负载均衡</b>：<code>schedule(static, chunk)</code> 按每组 <code>chunk</code> 次连续迭代轮转分配给各线程（\(T_0, T_1, T_2, T_0, \dots\)）。并行总耗时取决于负担最重线程的完成时间 \(\max(W_0, W_1, W_2)\)。</li>
+  </ul>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) 竞争定位与输出级并行填空 [4分]</b>：原代码 <code>sum</code> 在并行区外声明为共享变量，内层并发 <code>sum += ...</code> 产生数据竞争。模板填 <b><code>collapse(2)</code></b> 与 <b><code>schedule(static)</code></b>，属于 <b>Output-level parallelism</b>；因每个 \((i,j)\) 由单线程用循环内私有 <code>sum</code> 独立算完并写入不重叠的 <code>C[i*N+j]</code>，不需要 <code>reduction</code>。</li>
+      <li><b>(b) 内积归约填空与手算矩阵 [3分]</b>：模板填 <b><code>reduction(+:sum)</code></b>。\(C_{0,0}\) 的三项部分积为 \(1\times 2=\mathbf{2}\)、\(2\times 1=\mathbf{2}\)、\(3\times 3=\mathbf{9}\)，相加得 \(C_{0,0}=\mathbf{13}\)；完整结果 \(C = \begin{bmatrix}13 &amp; 7\\5 &amp; 4\end{bmatrix}\)。</li>
+      <li><b>(c) 12 行稀疏负载在 3 线程上的调度对比 [3分]</b>：
+        <br>• 连续整块（每线程 4 行）：\(T_0\{1..4\}=\mathbf{10}\)，\(T_1\{5..8\}=\mathbf{26}\)，\(T_2\{9..12\}=\mathbf{42}\) → 总耗时 \(\max=\mathbf{42}\)。
+        <br>• <code>schedule(static, 2)</code>（每次 2 行轮转）：\(T_0\{1,2,7,8\}=\mathbf{18}\)，\(T_1\{3,4,9,10\}=\mathbf{26}\)，\(T_2\{5,6,11,12\}=\mathbf{34}\) → 总耗时 \(\max=\mathbf{34}\)。优选 <b><code>schedule(static, 2)</code></b>（把耗时大的末尾行分散到三个线程）。</li>
+    </ul>
+  </div>
+
+<pre><code>// (a) 输出级并行                              // (b) 单个 (i,j) 的内积级并行
+#pragma omp parallel for collapse(2) schedule(static)   double sum = 0;
+for (int i=0; i&lt;M; ++i)                                 #pragma omp parallel for reduction(+:sum)
+  for (int j=0; j&lt;N; ++j) {                             for (int k=0; k&lt;K; ++k)
+    double sum = 0;                                       sum += A[i*K+k] * B[k*N+j];
+    for (int k=0; k&lt;K; ++k) sum += A[i*K+k]*B[k*N+j];   C[i*N+j] = sum;
+    C[i*N+j] = sum;
+  }</code></pre>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文（含图 1）与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 1:</b> Consider \(C=AB\) (\(A:M\times K, B:K\times N, C:M\times N\), disjoint row-major). Student writes outer loops <code>i, j</code>, <code>double sum=0;</code>, <code>#pragma omp parallel for</code> on <code>k</code> with <code>sum += A[i*K+k]*B[k*N+j]; C[i*N+j]=sum;</code>.<br>
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAv8AAAGsCAIAAADFa1+xAAAACXBIWXMAAAsSAAALEgHS3X78AAAgAElEQVR42uzdeVxU5f4H8O8szAw7yCIgoOyLgigCM6hoLqWVa6VWZmVZt81uZmWmdG9apvemqe3L1azUymyxTHNnmwFFNtmRHdnXgWEGZvn9cfoRISnINmfm83716uWcOXPmeZ4zDB/O8nw56k41AQAAABgNLoYAAAAAkH4AAAAAkH4AAAAADAIfQwAAA5SWltbe3s7lcnU63fjx4y0sLIpLimtraonIycnJzc0NQwQAegXHfgBgoK5du7bh1Q3PP/98Xn6eRqMhopiYmHvvu/fAgQMKheKmL29paTl27Ng///nPjRs3YjABYBjg2A8ADNT8+fOjo6Pvu+++h1Y+RESZmZn5efnpaenW1tZ9DE8qlaqmtsbF2QWDCQBIPwDAAtXV1YVFhdOmTSOi77//vr6h/o033uBwOH18ub+/v7+/f0xMDEYSAJB+AIAd4uPjRSJRcHDwhg0bTExMtmzZgjEBAH2G634AYBDSz1j3sW+//XZ1TfWvv/6q1WoxJgCgz3DsBwAGKi4ubkLQhOjo6KKiosipkWfOnJk7d273FT7/3+dlpWXXv/D+B+738/XreqjT6TCYAID0AwD6rqqqquBqwd69ewUCgZ+f39SpUz/97NMe6eex1Y/1ZVNIPwAwPHDmCwAGJDY21tTUNCQkpCvonD17Nr8g/xY2hfQDAMODFx0djVEAgFug0WjWr1//3XffqVSqwsLCWbNmqdXqVza8Ul9fHxMT42Dv4Ofn15ftXLlyZevWrVKp9Grh1czMTA8PDwcHBwwvAAwdDmq8AwAAgFHBmS8AAABA+gEAAABA+gEAAABA+gEAAABgH8z3AwADUlxSnChL1Oq0Op2OuWX9+hvX+3Ir+z1L7zEzM8N4AgDSDwDou/y8/KefeZr5d2ho6NTIqT1yTxetVqtWqzs6Oq5VXrtacLW0rFSj0XSt2dnZufrR1RhPABgGuOMdAAZq7dq1Xx/8moisra3Pnz/v7ubel1d1dHRcuXLlyy+/PPrD0dbWVj9fv/j4+L5XhgcAQPoBgBGjUChmz56dl59HRGFhYb8c+4XP78dx5dbW1tdee+2rr786+v3RGTNmYDwBYKhhrmcAGCgTExOxWHzo0CGNRnPt2jWNWhMVFdX3lwsEgvnz55uYmBw/fnzpkqUYTwAYajj2A8A+Op0uJiYmNS21qLDI1c31sdWP2dratra2/vbbb/fdd99IterTzz7dsGEDEXG53O+PfN+vAMR06r5l973zzjtj3cf28SX/2/e/KxlXdu7cecttzsnJaW1t/fMLkcPhcDg8Hs/X19fU1BSfNACkHwDQC3Fxcf/697/a29vnzpkbGhra3t7+1ddf3XvvvYcOHZo9e/b6F9ePYNseXPngiRMniMjJyenC+Qv29vb9enlnZyeHw+njWbPq6uoIcYS3t/fpU6dvucHPPfdccUlxQkLCqFGjJBIJl8vVarU1NTUFBQWPPPzIunXrcBsaANIPAIwknU63du3aoz8cfeWVV555+hkej8csb21t9fXzValUv/7yq1gsHsEW1tfXz5g5o7KykojmzJlz+NDhobuK+dnnnj106JCbm1tqSupAtnPixIkHVz647oV1r732WtfC119//b3333vjjTeeefoZfPAADA9mOwRgjddee+3goYMfvP/B2ufWdkUfIrKwsJBIJCKRaNKkSSPbQjs7u48/+pjL5RLR6dOnP/r4oyF6o+Tk5PLycnNz87q6ugFuKjExkYimT5/efeGcOXOI6Pvvv8enDgDpBwBGzAcffvDxJx8/+cSTixYtuv7ZqKiosLAwoVA44u2cOnXquhfWMf9+44030tLSBv0tdDrdps2btm/f7jTaqb29vfuFO7cgQZogEAjCw8O7L0y6mEREYVPC8MEDQPoBgJHR1NS0Y8cOInp8zeO9rmBqatrfq4yHzssvvxwREUFEHR0da9asaWtrG9ztHzx0cEroFD9fPzt7OyKqrau95U0pFIrU1NTQ0FCRSNS1MD09fe/eveHh4bglFsBQYa5nABb45JNP5HK5n6+fp4dnrys8seaJW954Y2OjSqW68ToCgWDUqFF93CCPx/vk40+iZkQ1NzdfLbz68isvv//e+4M1FC0tLR9//PGvv/xKRMxV1XW1dR7jPG5ta4mJiWq12sXFRSaT6XQ6lUr1+++/X4i58MILLzy2+jFzc3N89gCQfgBgZJw9d5aI7rjjjqHY+Pvvv3+18GqPhcy9313/cBrttGXLlr5v09XVdfe7ux959BEiOnz48MwZMwfrVvwdO3Y88/QzlpaWRGRjbUNEN7j0p7ik+ErGFSsrq787MBYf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" alt="Figure 1" style="max-width:440px;width:100%;margin:8px 0;border-radius:6px;border:1px solid var(--line)"><br>
+        (a) Identify the race and complete <code>#pragma omp parallel for ______(__) schedule(_____)</code> for one parallel region with no shared accumulator. State parallelism type and why reduction is unnecessary. [4]<br>
+        (b) Complete <code>#pragma omp parallel for ______(+:___)</code> for inner product; compute \(C\) and partial products of \(C_{0,0}\) for \(A=\begin{bmatrix}1&amp;2&amp;3\\0&amp;-1&amp;2\end{bmatrix}\), \(B=\begin{bmatrix}2&amp;1\\1&amp;0\\3&amp;2\end{bmatrix}\). [3]<br>
+        (c) Rows 1–12 take 1–12 time units on 3 threads: compare 4-row contiguous blocks vs <code>schedule(static,2)</code>. [3]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> <code>sum</code> is declared outside the parallel loop and is shared by default, causing a read-modify-write data race on <code>sum += ...</code>. Completed pragma: <code>#pragma omp parallel for collapse(2) schedule(static)</code>. This implements <b>output-level parallelism</b>; each <code>(i,j)</code> runs on one thread using a thread-private <code>sum</code> declared inside the loop and writes to a distinct <code>C[i*N+j]</code>, so no reduction is needed.<br>
+        <b>(b)</b> <code>#pragma omp parallel for reduction(+:sum)</code>. For \(C_{0,0}\): partial products are \(1(2)=2,\; 2(1)=2,\; 3(3)=9 \implies C_{0,0}=13\). Full matrix: \(C = \begin{bmatrix}13 &amp; 7\\5 &amp; 4\end{bmatrix}\).<br>
+        <b>(c)</b> Block (4 rows/thread): \(T_0=1+2+3+4=10\), \(T_1=5+6+7+8=26\), \(T_2=9+10+11+12=42 \implies \text{elapsed} = \mathbf{42}\). <code>schedule(static,2)</code>: \(T_0=\{1,2,7,8\}=18\), \(T_1=\{3,4,9,10\}=26\), \(T_2=\{5,6,11,12\}=34 \implies \text{elapsed} = \mathbf{34}\). <code>schedule(static,2)</code> is preferred because cyclic chunking distributes heavy trailing rows across all threads.
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p1"> 已掌握第 1 题：共享变量竞争、<code>collapse(2)</code> vs <code>reduction(+:sum)</code>、<code>schedule(static,2)</code> 耗时计算</label>
+</section>
+
+<!-- ==================== Problem 2 ==================== -->
+<section class="pcard searchable" id="prob2">
+  <div class="phead">
+    <h2><span class="pnum">Problem 2</span> MPI 分布式内存矩阵乘法与归约通信</h2>
+    <span class="meta">10 分（4+3+3）· 第 15/16 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob2">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>分布式内存隔离与外积分解</b>：MPI 各进程拥有独立隔离的内存空间，跨进程汇总必须显式传递消息。按内维 \(K\) 切分时，进程 \(r\) 持有 \(A\) 的第 \(r\) 列 \(A_{:,r}\)（\(M\times 1\)）和 \(B\) 的第 \(r\) 行 \(B_{r,:}\)（\(1\times N\)），本地计算外积部分矩阵 \(C^{(r)} = A_{:,r}B_{r,:}\)，再对全部进程逐元素求和得 \(C\)。</li>
+    <li><b><code>MPI_Reduce</code> vs <code>MPI_Gather</code></b>：<code>MPI_Reduce(..., MPI_SUM, 0, ...)</code> 将各进程数组按对应下标相加汇总到 0 号进程；而 <code>MPI_Gather</code> <b>只按进程号拼接数组、不做算术求和</b>（4 个长度 4 的数组只会拼成 16 个数）。</li>
+    <li><b>通信步数对比</b>：0 号进程用循环调用 <code>MPI_Recv</code> 属于串行接收，需 <b>\(P - 1\) 步</b>（\(\mathcal{O}(P)\)）；理想二叉树归约让各对进程分层并行收发相加，只需 <b>\(\lceil \log_2 P \rceil\) 步</b>。</li>
+  </ul>
+
+  <div class="fstrip">
+    <b>外积切分公式：</b> \(C^{(r)}_{i,j} = A_{i,r} B_{r,j} = a[i]\cdot b[j]\)，全局结果 \(C = \displaystyle\sum_{r=0}^{K-1} C^{(r)}\)
+  </div>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) 部分矩阵计算 [4分]</b>：下标从 0 开始，<code>r = 2</code> 取 \(A\) 的第 2 列 \(\begin{bmatrix}2\\0\end{bmatrix}\) 乘 \(B\) 的第 2 行 \(\begin{bmatrix}4 &amp; 0\end{bmatrix}\)，得 \(C^{(2)} = \begin{bmatrix}8 &amp; 0\\0 &amp; 0\end{bmatrix}\)。四块相加 \(\begin{bmatrix}2&amp;1\\4&amp;2\end{bmatrix}+\begin{bmatrix}0&amp;0\\1&amp;3\end{bmatrix}+\begin{bmatrix}8&amp;0\\0&amp;0\end{bmatrix}+\begin{bmatrix}0&amp;2\\0&amp;6\end{bmatrix} = \begin{bmatrix}\mathbf{10} &amp; \mathbf{3}\\\mathbf{5} &amp; \mathbf{11}\end{bmatrix}\)。</li>
+      <li><b>(b) <code>MPI_Reduce</code> 5 个核心通信参数 [3分]</b>：<code>count = 4</code>，<code>datatype = MPI_DOUBLE</code>，<code>op = MPI_SUM</code>，<code>root = 0</code>，<code>comm = MPI_COMM_WORLD</code>。</li>
+      <li><b>(c) <code>MPI_Gather</code> 辨析与步数对比 [3分]</b>：<code>MPI_Gather</code> 只拼接不相加；4 进程下 0 号进程点对点串行接收需 <b>\(P-1 = 3\) 次</b>，理想二叉树归约仅需 <b>\(\log_2 4 = 2\) 个阶段</b>（Stage 1: \(1\to 0\) 与 \(3\to 2\) 并行；Stage 2: \(2\to 0\)）。</li>
+    </ul>
+  </div>
+
+<pre><code>// (b) 集合归约版（所有进程共同执行）
+double local[4], C[4];
+for (int i=0; i&lt;2; ++i)
+  for (int j=0; j&lt;2; ++j) local[2*i+j] = a[i] * b[j];
+MPI_Reduce(local, C, 4, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+
+// (c) 点对点收发替代版
+if (rank != 0) {
+  MPI_Send(local, 4, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+} else {
+  for (int e=0; e&lt;4; ++e) C[e] = local[e];
+  for (int r=1; r&lt;4; ++r) {
+    double tmp[4];
+    MPI_Recv(tmp, 4, MPI_DOUBLE, r, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    for (int e=0; e&lt;4; ++e) C[e] += tmp[e];
+  }
+}</code></pre>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文（含图 2）与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 2:</b> Four MPI ranks compute \(C=AB\) (\(M=N=2, K=4\)) by partitioning \(K\). \(A=\begin{bmatrix}1&amp;0&amp;2&amp;1\\2&amp;1&amp;0&amp;3\end{bmatrix}\), \(B=\begin{bmatrix}2&amp;1\\1&amp;3\\4&amp;0\\0&amp;2\end{bmatrix}\). Rank \(r\) owns col \(r\) of \(A\) (<code>a[2]</code>) and row \(r\) of \(B\) (<code>b[2]</code>). Full \(C\) on rank 0.<br>
+        <img src="data:image/png;base64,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" alt="Figure 2" style="max-width:420px;width:100%;margin:8px 0;border-radius:6px;border:1px solid var(--line)"><br>
+        (a) Derive \(C^{(r)}\) and global \(C\); compute \(C^{(2)}\) and \(C\). [4] &nbsp;(b) Complete <code>MPI_Reduce</code> code and specify count, datatype, op, root, comm. [3] &nbsp;(c) Explain why <code>MPI_Gather</code> alone fails, complete <code>MPI_Send/MPI_Recv</code> code, and compare serialized receives vs binary-tree stages. [3]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> \(C^{(r)} = A_{:,r}B_{r,:}\) with \(C^{(r)}_{i,j}=a[i]b[j]\), and \(C=\sum_{r=0}^3 C^{(r)}\). For \(r=2\) (0-based): \(C^{(2)} = \begin{bmatrix}2\\0\end{bmatrix}\begin{bmatrix}4&amp;0\end{bmatrix} = \begin{bmatrix}8&amp;0\\0&amp;0\end{bmatrix}\). Summing \(C^{(0)}+C^{(1)}+C^{(2)}+C^{(3)}\) gives \(C = \begin{bmatrix}10&amp;3\\5&amp;11\end{bmatrix}\).<br>
+        <b>(b)</b> <code>MPI_Reduce(local, C, 4, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD)</code> with <code>local[2*i+j] = a[i]*b[j]</code> (count \(=4\), datatype \(=\texttt{MPI\_DOUBLE}\), op \(=\texttt{MPI\_SUM}\), root \(=0\), comm \(=\texttt{MPI\_COMM\_WORLD}\)).<br>
+        <b>(c)</b> <code>MPI_Gather</code> only concatenates the four 4-double buffers into 16 doubles on rank 0 without summing elements. In the point-to-point alternative, rank 0 performs \(P-1 = \mathbf{3}\) serialized receives (\(\mathcal{O}(P)\)), whereas an ideal binary-tree reduction finishes in \(\log_2 4 = \mathbf{2}\) parallel stages (\(\lceil\log_2 P\rceil\)).
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p2"> 已掌握第 2 题：按 \(K\) 维外积分解、<code>MPI_Reduce</code> 7 参数、<code>Gather</code> 辨析与树状步数</label>
+</section>
+
+<!-- ==================== Problem 3 ==================== -->
+<section class="pcard searchable" id="prob3">
+  <div class="phead">
+    <h2><span class="pnum">Problem 3</span> GPU 架构特点与 CUDA 二维网格索引</h2>
+    <span class="meta">10 分（3+3+4）· 第 11/12 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob3">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>CPU vs GPU 设计目标</b>：CPU 是<b>延迟导向（Latency-oriented）</b>，用大缓存、分支预测和乱序执行加速单线程指令流；GPU 是<b>吞吐量导向（Throughput-oriented）</b>，将芯片面积用于数千个并行计算通道（SIMT ALU），靠常驻 Warp 之间的零开销切换掩盖访存延迟，适合大规模独立数组运算。</li>
+    <li><b>二维网格向上取整与越界屏蔽</b>：约定 <code>x</code> 对应列（宽 \(N\)）、<code>y</code> 对应行（高 \(M\)）。块尺寸无法整除矩阵尺寸时，网格块数需向上取整 \(G_x = \lceil N/B_x \rceil = \texttt{(N+Bx-1)/Bx}\)，核函数内必须用 <code>if (r &lt; M &amp;&amp; c &lt; N)</code> 拦截越界线程。</li>
+    <li><b>全局启动线程号 \(\neq\) 矩阵一维下标</b>：全局启动号 \(\text{myID} = b\cdot T + t\) 按二维线程块逐块编号（且包含越界填充线程）；矩阵下标 \(\text{idx} = r\cdot N + c\) 按矩阵实际列宽 \(N\) 整行连续编号，两者顺序与跨度均不同。</li>
+  </ul>
+
+  <div class="fstrip">
+    <b>编号三公式（<code>x</code> 变化最快）：</b>
+    局部号 \(t = t_y B_x + t_x\)；&nbsp;
+    块号 \(b = b_y G_x + b_x \implies \text{myID} = b(B_x B_y) + t\)；&nbsp;
+    矩阵下标 \(\text{idx} = r N + c\)
+  </div>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) \(19\times 37\) 矩阵配 \((8,4,1)\) 线程块 [3分]</b>：\(G_x = \lceil 37/8 \rceil = 5\)，\(G_y = \lceil 19/4 \rceil = 5\) → 网格 <b><code>(5, 5, 1)</code></b>；总启动线程 \(= 25 \times 32 = \mathbf{800}\)；有效元素 \(19\times 37 = 703\) → 被屏蔽越界线程 \(= 800 - 703 = \mathbf{97}\)。</li>
+      <li><b>(b) <code>blockIdx=(3,2,0)</code>, <code>threadIdx=(5,1,0)</code> 的 5 个数值 [3分]</b>：
+        列 \(c = 3(8)+5 = \mathbf{29}\)；行 \(r = 2(4)+1 = \mathbf{9}\)；矩阵下标 \(\text{idx} = 9(37)+29 = \mathbf{362}\)；
+        块内局部号 \(t = 1(8)+5 = \mathbf{13}\)；块号 \(b = 2(5)+3 = 13 \implies\) 全局启动号 \(\text{myID} = 13(32)+13 = \mathbf{429}\)。</li>
+      <li><b>(c) 数据搬运与同步机制 [4分]</b>：启动前用 <code>cudaMemcpy(..., HostToDevice)</code> 将输入拷入显存；核函数启动<b>相对 CPU 异步</b>，通过 <code>cudaDeviceSynchronize()</code> 等待 GPU 算完，再用阻塞式 <code>cudaMemcpy(..., DeviceToHost)</code> 把 <code>d_C</code> 拷回主机内存后 CPU 才能安全读取。</li>
+    </ul>
+  </div>
+
+<pre><code>__global__ void add(const float* A, const float* B, float* C, int M, int N) {
+    int c = blockIdx.x * blockDim.x + threadIdx.x;
+    int r = blockIdx.y * blockDim.y + threadIdx.y;
+    if (r &lt; M &amp;&amp; c &lt; N) C[r*N+c] = A[r*N+c] + B[r*N+c];
+}
+dim3 block(8, 4), grid((37 + 8 - 1) / 8, (19 + 4 - 1) / 4);
+add&lt;&lt;&lt;grid, block&gt;&gt;&gt;(d_A, d_B, d_C, 19, 37);
+cudaDeviceSynchronize();
+cudaMemcpy(C, d_C, 19*37*sizeof(float), cudaMemcpyDeviceToHost);</code></pre>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 3:</b> CUDA kernel adds two row-major \(19\times 37\) FP32 arrays \(A, B \to C\) using 2D block \((8,4,1)\) (\(x\)=cols, \(y\)=rows).<br>
+        (a) Contrast throughput-oriented GPU vs latency-oriented CPU; give grid dims, total launched threads, and masked-out threads. [3]<br>
+        (b) For <code>blockIdx=(3,2,0)</code>, <code>threadIdx=(5,1,0)</code>, compute row, col, row-major index, local thread ID, global launch ID, and why global launch ID \(\neq\) array index. [3]<br>
+        (c) Complete the CUDA kernel and launch code; describe H2D/D2H data movement and host synchronization. [4]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> CPUs are latency-oriented (large caches, branch prediction, out-of-order control for single-thread speed), while GPUs are throughput-oriented (many SIMT ALUs and hardware warp switching to hide memory latency across independent array elements). Grid \(= (\lceil 37/8\rceil, \lceil 19/4\rceil, 1) = \mathbf{(5,5,1)}\); launched threads \(= 25\times 32 = \mathbf{800}\); masked-out threads \(= 800 - 703 = \mathbf{97}\).<br>
+        <b>(b)</b> \(r = 2(4)+1 = \mathbf{9}\), \(c = 3(8)+5 = \mathbf{29}\), array index \(= 9(37)+29 = \mathbf{362}\); local ID \(t = 1(8)+5 = \mathbf{13}\); block ID \(b = 2(5)+3 = 13 \implies \text{myID} = 13(32)+13 = \mathbf{429}\). <code>myID</code> enumerates threads block-by-block across 2D tiles (including out-of-bounds columns 37–39) rather than row-by-row across width \(N=37\).<br>
+        <b>(c)</b> Host copies inputs via <code>cudaMemcpy(..., cudaMemcpyHostToDevice)</code>. Because kernel launches are asynchronous with respect to the CPU, <code>cudaDeviceSynchronize()</code> waits for GPU completion and the blocking <code>cudaMemcpy(..., cudaMemcpyDeviceToHost)</code> transfers <code>d_C</code> to host RAM before CPU consumption.
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p3"> 已掌握第 3 题：CPU vs GPU 架构对比、向上取整 Grid、<code>myID=429</code> vs <code>idx=362</code></label>
+</section>
+
+<!-- ==================== Problem 4 ==================== -->
+<section class="pcard searchable" id="prob4">
+  <div class="phead">
+    <h2><span class="pnum">Problem 4</span> Warp 划分、SM 占用率、合并访存与 Bank 冲突</h2>
+    <span class="meta">12 分（4+4+4）· 第 12/13 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob4">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>Warp 不跨块与有效通道率</b>：1 个 Warp 固定 32 线程，且每个 Block 单独按 32 向上取整分束（\(W_{\text{blk}} = \lceil T_{\text{blk}}/32 \rceil\)），不满 32 的尾束剩余通道闲置。</li>
+    <li><b>SM 理论占用率（4 项上限取最小）</b>：单 SM 最多常驻块数 \(R\) 由「最大块数、最大线程/Warp 数、总寄存器数、总共享内存」四项分别<b>向下取整</b>后取最小值；理论占用率 \(= (R \cdot W_{\text{blk}}) / W_{\max}^{\text{SM}}\)。</li>
+    <li><b>合并访存 vs Bank 冲突（两套不同存储硬件）</b>：
+      <b>合并访存（Coalescing）</b>针对<b>片外全局显存</b>，硬件按对齐的 <code>32-Byte</code> 扇区（Sector）传输，有效率 \(=\) 有用字节 / 实际传输扇区字节；
+      <b>Bank 冲突</b>针对<b>片上共享内存 SRAM</b>（32 个宽 4B 的 Bank，字偏移 \(w\) 映射到 \(w \bmod 32\)），同一 Warp 多线程访问同一 Bank 的不同地址会串行化；将 <code>tile[32][32]</code> 填充为 <code>tile[32][33]</code> 使列跨度 33 与 32 互质，即可消除列访问冲突。</li>
+  </ul>
+
+  <div class="fstrip">
+    <b>SM 常驻块数：</b> \(R = \min\!\left(B_{\max},\; \lfloor T_{\max}/T_{\text{blk}}\rfloor,\; \lfloor \text{Reg}_{\max}/(T_{\text{blk}}\cdot r)\rfloor,\; \lfloor \text{SMEM}_{\max}/\text{SMEM}_{\text{blk}}\rfloor\right)\)
+  </div>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) Warp 数与占用率 [4分]</b>：
+        <br>• Kernel 1（12 块 × 50 线程）：每块 \(\lceil 50/32\rceil = 2\) warps → 总计 <b><code>24 warps</code></b>；有效通道率 \(= \frac{600}{24\times 32} = \frac{25}{32} \approx \mathbf{0.781}\)（<b>78.1%</b>）。
+        <br>• Kernel 2（256 线程=8 warps/块，64 寄存器/线程=16,384/块，48 KiB/块）：四项块上限分别为 \(16\)、\(\lfloor 2048/256\rfloor=8\)、\(\lfloor 65536/16384\rfloor=4\)、\(\lfloor 164/48\rfloor=\mathbf{3}\) → 最多常驻 <b><code>3 blocks/SM</code></b>（受限于共享内存），占用率 \(= \frac{3\times 8}{64} = \mathbf{0.375}\)（<b>37.5%</b>）。</li>
+      <li><b>(b) 全局显存 32B 扇区效率（有用数据均 \(32\times 4 = 128\text{ B}\)）[4分]</b>：
+        <br>• Case A（<code>a + 4*lane</code> 连续）：覆盖 \([a, a+127]\) → 触碰 <b><code>4</code> 个扇区</b>，传输 <b><code>128 B</code></b>，有效率 <b><code>100%</code>（1.00）</b>。
+        <br>• Case B（<code>a + 32*lane</code> 跨步）：每线程落入独立扇区 → 触碰 <b><code>32</code> 个扇区</b>，传输 <b><code>1,024 B</code></b>，有效率 \(128/1024 = \mathbf{12.5\%}\)（<b>0.125</b>）。</li>
+      <li><b>(c) 共享内存读第 5 列 <code>tile[lane][5]</code> [4分]</b>：
+        <br>• <code>tile[32][32]</code>：\(\text{bank} = (32\cdot\text{lane} + 5)\bmod 32 = \mathbf{5}\)（全挤在 Bank 5 的 32 个不同地址）→ <b>32 路冲突（冲突度 = 32）</b>。
+        <br>• <code>tile[32][33]</code>：\(\text{bank} = (33\cdot\text{lane} + 5)\bmod 32 = (\text{lane} + 5)\bmod 32\)（取遍 32 个不同 Bank）→ <b>无冲突（冲突度 = 1）</b>。</li>
+    </ul>
+  </div>
+
+  <div class="proj">
+    <b>🔗 项目关联（Project 01）：</b>我们项目的解码核在开启低比特解包或未做缩放折叠（<code>g_c=64</code>）时，单线程寄存器升至上限 255 个并发生局部内存溢出，使单 SM 常驻块数从 2 个降为 1 个，正是本题 (a) 的资源上限约束。
+  </div>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 4:</b> 32 threads/warp; per-SM limits: 64 warps, 2,048 threads, 65,536 registers, 164 KiB SMEM, 16 blocks. 32-B memory sectors; 32 SMEM banks (4-B width).<br>
+        (a) K1 launches 12 blocks × 50 threads: find launched warps &amp; useful lane fraction. K2 uses 256 threads/block, 64 regs/thread, 48 KiB SMEM/block: find max resident blocks &amp; occupancy/SM. [4]<br>
+        (b) Full warp loads FP32 at <code>a + 4*lane</code> (Case A) vs <code>a + 32*lane</code> (Case B): sectors touched, bytes transferred, efficiency, explain coalescing. [4]<br>
+        (c) Lane \(\ell\) reads <code>tile[lane][5]</code> from <code>tile[32][32]</code> vs <code>tile[32][33]</code>: derive bank formula, conflict degree, and why coalescing \(\neq\) bank conflicts. [4]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> K1: \(\lceil 50/32\rceil = 2\) warps/block \(\implies 12\times 2 = \mathbf{24\text{ warps}}\); useful lane fraction \(= 600/768 = \mathbf{0.781}\) (78.1%). K2: per-SM block limits are \(\min(16,\; \lfloor 2048/256\rfloor=8,\; \lfloor 65536/16384\rfloor=4,\; \lfloor 164/48\rfloor=3) = \mathbf{3\text{ blocks/SM}}\) (SMEM-limited); occupancy \(= (3\times 8)/64 = \mathbf{0.375}\) (37.5%).<br>
+        <b>(b)</b> Useful payload \(= 128\text{ B}\). Case A: <b>4 sectors</b>, <b>128 B</b> transferred, efficiency \(= \mathbf{1.00}\) (100%). Case B: <b>32 sectors</b>, <b>1,024 B</b> transferred, efficiency \(= 128/1024 = \mathbf{0.125}\) (12.5%). Coalescing merges contiguous warp requests into minimal 32-B off-chip DRAM sectors.<br>
+        <b>(c)</b> <code>tile[32][32]</code>: \(\text{bank} = (32\ell + 5)\bmod 32 = 5 \implies\) <b>32-way conflict (degree 32)</b>. <code>tile[32][33]</code>: \(\text{bank} = (33\ell + 5)\bmod 32 = (\ell + 5)\bmod 32 \implies\) <b>conflict-free (degree 1)</b>. Coalescing governs off-chip DRAM 32-B sector bandwidth, whereas bank conflicts serialize accesses to the 32 on-chip SRAM banks.
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p4"> 已掌握第 4 题：占用率 4 项向下取整、32B 扇区合并率、<code>tile[32][33]</code> 消冲突</label>
+</section>
+
+<!-- ==================== Problem 5 ==================== -->
+<section class="pcard searchable" id="prob5">
+  <div class="phead">
+    <h2><span class="pnum">Problem 5</span> CUDA 共享内存分块矩阵乘法（Tiled GEMM）</h2>
+    <span class="meta">14 分（4+5+5）· 第 14 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob5">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>分块复用省 \(T\) 倍输入流量</b>：朴素核每线程独自从全局显存读整行 \(A\) 和整列 \(B\)；\(T\times T\) 共享内存分块核沿 \(K\) 维分 \(\lceil K/T\rceil\) 个阶段，每阶段块内 \(T^2\) 个线程协作把小块装入片上 <code>As[T][T]</code> 和 <code>Bs[T][T]</code>，使每个读入元素在片上被复用 \(T\) 次，全局显存<b>输入读取流量直接缩小为 \(1/T\)</b>。</li>
+    <li><b>越界零填充与双同步栅栏</b>：尺寸不能被 \(T\) 整除时，加载越界元素在片上填 <code>0.0f</code>（不影响内积和），最后写回加 <code>if (r &lt; M &amp;&amp; c &lt; N)</code>。每阶段必须有两道 <code>__syncthreads()</code>：<b>第 1 道防 RAW</b>（全块写完片上块后才开始读算），<b>第 2 道防 WAR</b>（全块读完当前阶段后才进入下一阶段覆盖）。</li>
+    <li><b>越界线程绝不能跳过栅栏</b>：一是因为 <code>__syncthreads()</code> 要求同块全体线程到达，跳过会导致死锁；二是输出越界的线程仍需参与协作加载有效输入或写入 <code>0.0f</code> 供同块内有效线程使用。</li>
+  </ul>
+
+  <div class="fstrip">
+    <b>FP32 (4B) 流量与算术强度：</b>
+    运算量 \(W = 2MNK\)；朴素总流量 \(B_{\text{naive}} = 8MNK + 4MN\)；分块总流量 \(B_{\text{tiled}} = \dfrac{8MNK}{T} + 4MN\)
+  </div>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) \(T=2\) 两阶段手算 \(2\times 4\) 乘 \(4\times 2\) [4分]</b>：
+        Stage 0（前 2 列×前 2 行）：\(C^{(0)} = \begin{bmatrix}1&amp;2\\2&amp;1\end{bmatrix}\begin{bmatrix}2&amp;1\\0&amp;3\end{bmatrix} = \begin{bmatrix}\mathbf{2}&amp;\mathbf{7}\\\mathbf{4}&amp;\mathbf{5}\end{bmatrix}\)；
+        Stage 1（后 2 列×后 2 行）：\(\Delta C^{(1)} = \begin{bmatrix}0&amp;3\\4&amp;0\end{bmatrix}\begin{bmatrix}1&amp;2\\4&amp;0\end{bmatrix} = \begin{bmatrix}\mathbf{12}&amp;\mathbf{0}\\\mathbf{4}&amp;\mathbf{8}\end{bmatrix}\)；
+        累加得 \(C = \begin{bmatrix}\mathbf{14}&amp;\mathbf{7}\\\mathbf{8}&amp;\mathbf{13}\end{bmatrix}\)。</li>
+      <li><b>(b) \(M=N=K=1024\) 朴素 vs \(T=16\) 分块对比 [5分]</b>：
+        总运算量 \(= 2\times 1024^3 \approx \mathbf{2.15\text{ GFLOPs}}\)，写回 \(C = 4\text{ MiB}\)（\(4.19\text{ MB}\)）。
+        <br>• <b>朴素核</b>：输入读取 \(8.00\text{ GiB}\)（\(\mathbf{8.59\text{ GB}}\)），总流量 \(8{,}196\text{ MiB}\)（\(\mathbf{8.59\text{ GB}}\)），\(\text{AI} = 2048/8196 \approx \mathbf{0.250\text{ FLOP/B}}\)。
+        <br>• <b>分块核（\(T=16\)）</b>：输入读取 \(512\text{ MiB}\)（\(\mathbf{0.537\text{ GB}}\)，<b>输入减少 \(16\times\)</b>），总流量 \(516\text{ MiB}\)（\(\mathbf{0.541\text{ GB}}\)），\(\text{AI} = 2048/516 \approx \mathbf{3.97\text{ FLOP/B}}\)。</li>
+      <li><b>(c) 任意尺寸 Tiled GEMM 模板填空 [5分]</b>（注意行优先列宽：<code>A</code> 乘 <code>K</code>，<code>B</code> 和 <code>C</code> 乘 <code>N</code>）：</li>
+    </ul>
+  </div>
+
+<pre><code>__global__ void tiled(float* A,float* B,float* C,int M,int N,int K){
+  __shared__ float As[T][T], Bs[T][T];
+  int x = threadIdx.x, y = threadIdx.y;
+  int r = blockIdx.y * T + y, c = blockIdx.x * T + x;
+  float acc = 0.0f;
+  for (int s = 0; s &lt; (K + T - 1) / T; ++s) {
+    int ak = s * T + x, bk = s * T + y;
+    As[y][x] = (r &lt; M &amp;&amp; ak &lt; K) ? A[r * K + ak] : 0.0f;
+    Bs[y][x] = (bk &lt; K &amp;&amp; c &lt; N) ? B[bk * N + c] : 0.0f;
+    __syncthreads();                                        // 防 RAW：全块写完才开始算
+    for (int j = 0; j &lt; T; ++j) acc += As[y][j] * Bs[j][x];
+    __syncthreads();                                        // 防 WAR：全块读完才进下一轮覆盖
+  }
+  if (r &lt; M &amp;&amp; c &lt; N) C[r * N + c] = acc;
+}</code></pre>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 5:</b> Row-major FP32 \(C=AB\) (\(M\times K\) by \(K\times N\)), shared-memory tiled CUDA algorithm with square tiles of side \(T\).<br>
+        (a) For \(T=2\), multiply \(A=\begin{bmatrix}1&amp;2&amp;0&amp;3\\2&amp;1&amp;4&amp;0\end{bmatrix}\) and \(B=\begin{bmatrix}2&amp;1\\0&amp;3\\1&amp;2\\4&amp;0\end{bmatrix}\): stage-0 partial sum, stage-1 contribution, final \(C\). [4]<br>
+        (b) For \(M=N=K=1024\), compute FLOPs, input loads, total traffic (including one write of \(C\)), AI, and input reduction factor for naive vs \(T=16\) tiled. [5]<br>
+        (c) Complete <code>__global__ void tiled(...)</code> for arbitrary \(M,N,K\) and explain why out-of-range threads cannot skip either barrier. [5]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> Stage 0 (\(k\in\{0,1\}\)): \(C^{(0)}=\begin{bmatrix}2&amp;7\\4&amp;5\end{bmatrix}\); Stage 1 (\(k\in\{2,3\}\)): \(\Delta C^{(1)}=\begin{bmatrix}12&amp;0\\4&amp;8\end{bmatrix}\); Final \(C = C^{(0)}+\Delta C^{(1)} = \begin{bmatrix}14&amp;7\\8&amp;13\end{bmatrix}\).<br>
+        <b>(b)</b> \(\text{FLOPs} = 2(1024)^3 = 2{,}147{,}483{,}648 \approx \mathbf{2.15\text{ GFLOPs}}\); write \(C = 4.00\text{ MiB}\) (\(4.19\text{ MB}\)). Naive: input \(= 8.00\text{ GiB}\) (\(\mathbf{8.59\text{ GB}}\)), total \(= 8{,}196\text{ MiB}\) (\(\mathbf{8.59\text{ GB}}\)), \(\text{AI} = 2048/8196 \approx \mathbf{0.250\text{ FLOP/B}}\). Tiled (\(T=16\)): input \(= 512\text{ MiB}\) (\(\mathbf{0.537\text{ GB}}\), <b>\(16\times\) reduction</b>), total \(= 516\text{ MiB}\) (\(\mathbf{0.541\text{ GB}}\)), \(\text{AI} = 2048/516 \approx \mathbf{3.97\text{ FLOP/B}}\).<br>
+        <b>(c)</b> See completed kernel above. Out-of-range threads cannot skip either <code>__syncthreads()</code> because (1) <code>__syncthreads()</code> is a block-wide barrier — divergent skipping deadlocks waiting threads; (2) threads with \(r\ge M\) or \(c\ge N\) still cooperatively load in-bounds elements or write <code>0.0f</code> padding needed by valid threads (Barrier 1 prevents RAW hazards; Barrier 2 prevents WAR overwriting from stage \(s+1\)).
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p5"> 已掌握第 5 题：分块省 \(16\times\) 输入流量、\(\text{AI}=3.97\)、8 处代码填空与双栅栏</label>
+</section>
+
+<!-- ==================== Problem 6 ==================== -->
+<section class="pcard searchable" id="prob6">
+  <div class="phead">
+    <h2><span class="pnum">Problem 6</span> Roofline 性能模型推导、瓶颈分类与带宽升级</h2>
+    <span class="meta">8 分（2+4+2）· 第 11/14/17 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob6">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>三步推导 Roofline 公式</b>：纯计算耗时下界 \(t_{\text{comp}} \ge W / P_{\max}\)，纯访存耗时下界 \(t_{\text{mem}} \ge B / b\)。即使计算与访存完全并行重叠，总时间也满足 \(t \ge \max(W/P_{\max},\; B/b)\)；用 \(W\) 除以 \(t\) 并代入算术强度 \(I = W/B\)，即得吞吐率上限 \(P = W/t \le \min(P_{\max},\; b\cdot I)\)。</li>
+    <li><b>拐点与瓶颈判定</b>：令 \(b\cdot I^* = P_{\max}\) 得拐点 \(I^* = P_{\max}/b\)。当 \(I &lt; I^*\) 时受限于访存带宽（\(P = b\cdot I\)）；当 \(I &gt; I^*\) 时受限于计算峰值（\(P = P_{\max}\)）。</li>
+    <li><b>增加带宽何时失效</b>：对原本访存受限的核函数提高带宽 \(b\)，其上限 \(b\cdot I\) 随带宽成比例上升；一旦带宽升至临界值 \(b_{\text{sat}} = P_{\max}/I\)，该核达到算力上限 \(P_{\max}\) 转为计算受限，继续加带宽不再提速。</li>
+  </ul>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论（A100 FP32：\(P_{\max}=19.5\text{ TF/s}, b=2.039\text{ TB/s}, W=78\text{ GF}\)）</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) 拐点算术强度 [2分]</b>：\(I^* = \dfrac{19.5}{2.039} \approx \mathbf{9.56\text{ FLOP/B}}\)。</li>
+      <li><b>(b) 三个核函数指标 [4分]</b>（时间用 \(t\text{ (ms)} = 78\text{ GF} \div P\text{ (TF/s)}\)）：
+        <br>• <b>K1（\(312\text{ GB}\)）</b>：\(I_1 = 78/312 = \mathbf{0.250\text{ FLOP/B}} &lt; 9.56\)（<b>访存受限</b>），\(P_1 = 2.039\times 0.25 = \mathbf{0.510\text{ TF/s}}\)，\(t_1 \approx \mathbf{153\text{ ms}}\)。
+        <br>• <b>K2（\(19.5\text{ GB}\)）</b>：\(I_2 = 78/19.5 = \mathbf{4.00\text{ FLOP/B}} &lt; 9.56\)（<b>访存受限</b>），\(P_2 = 2.039\times 4.0 = \mathbf{8.16\text{ TF/s}}\)，\(t_2 \approx \mathbf{9.56\text{ ms}}\)。
+        <br>• <b>K3（\(2.4375\text{ GB}\)）</b>：\(I_3 = 78/2.4375 = \mathbf{32.0\text{ FLOP/B}} &gt; 9.56\)（<b>计算受限</b>），\(P_3 = \mathbf{19.5\text{ TF/s}}\)，\(t_3 = 78/19.5 = \mathbf{4.00\text{ ms}}\)。</li>
+      <li><b>(c) K2 带宽翻倍与饱和临界点 [2分]</b>：\(b' = 4.078\text{ TB/s}\) 时，\(b'\cdot I_2 = \mathbf{16.3\text{ TF/s}} &lt; 19.5\text{ TF/s}\)，吞吐率提高 <b><code>2.00×</code></b>（耗时降至 \(\mathbf{4.78\text{ ms}}\)）。当带宽达到 \(b_{\text{sat}} = 19.5 / 4.00 = \mathbf{4.88\text{ TB/s}}\) 时转为计算受限，继续提升带宽不再提速。</li>
+    </ul>
+  </div>
+
+  <div class="proj">
+    <b>🔗 项目关联（Project 01）：</b>5060 Ti（\(448\text{ GB/s}\)）上从 16/16 量化到 4/8 使算术强度沿带宽斜线上升，核函数提速 \(2.63\times\)；而换到 \(4.8\text{ TB/s}\) 的 H200 后，位解包直接受限于 SIMT 算力上限，继续压低位宽不再降低核耗时。
+  </div>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 6:</b> A100 FP32 model: \(P_{\max}=19.5\text{ TFLOP/s}\), \(b=2.039\text{ TB/s}\). Three kernels each do \(78\text{ GFLOPs}\) with HBM traffic \(312\text{ GB}\), \(19.5\text{ GB}\), and \(2.4375\text{ GB}\).<br>
+        (a) Derive roofline equation from time lower bounds and compute ridge point. [2] &nbsp;(b) For all 3 kernels, find AI, roofline performance, regime, and runtime lower bound. [4] &nbsp;(c) Double bandwidth for K2: new bound, ideal speedup, and why further BW increases eventually stop helping. [2]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> \(t_{\text{comp}} \ge W/P_{\max}\) and \(t_{\text{mem}} \ge B/b \implies t \ge \max(W/P_{\max}, B/b)\). Thus \(P = W/t \le \min(P_{\max}, b\cdot I)\) with \(I=W/B\). Ridge point \(I^* = 19.5/2.039 \approx \mathbf{9.56\text{ FLOP/B}}\).<br>
+        <b>(b)</b> K1: \(I_1=\mathbf{0.250\text{ FLOP/B}}\) (memory-bound), \(P_1=\mathbf{0.510\text{ TFLOP/s}}\), \(t_1=\mathbf{153\text{ ms}}\). K2: \(I_2=\mathbf{4.00\text{ FLOP/B}}\) (memory-bound), \(P_2=\mathbf{8.16\text{ TFLOP/s}}\), \(t_2=\mathbf{9.56\text{ ms}}\). K3: \(I_3=\mathbf{32.0\text{ FLOP/B}}\) (compute-bound), \(P_3=\mathbf{19.5\text{ TFLOP/s}}\), \(t_3=\mathbf{4.00\text{ ms}}\).<br>
+        <b>(c)</b> At \(b'=4.078\text{ TB/s}\), \(P'_2 = \min(19.5, 4.078\times 4.00) \approx \mathbf{16.3\text{ TFLOP/s}}\) (\(t'_2=\mathbf{4.78\text{ ms}}\)), an ideal <b>\(2.00\times\)</b> speedup. Once \(b \ge P_{\max}/I_2 = 19.5/4.00 \approx \mathbf{4.88\text{ TB/s}}\), K2 hits the \(19.5\text{ TFLOP/s}\) compute ceiling and further bandwidth increases give no speedup.
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p6"> 已掌握第 6 题：三行推导 Roofline、\(I^*=9.56\)、三核耗时与 \(4.88\text{ TB/s}\) 饱和带宽</label>
+</section>
+
+<!-- ==================== Problem 7 ==================== -->
+<section class="pcard searchable" id="prob7">
+  <div class="phead">
+    <h2><span class="pnum">Problem 7</span> Transformer 线性投影、注意力流量与分块注意力</h2>
+    <span class="meta">14 分（6+5+3）· 第 8/14/18 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob7">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>融合 QKV 投影：Prefill 与单步 Decode 的体制差异</b>：\([Q\;K\;V] = X[W_Q\;W_K\;W_V]\) 是 \((L\times D)\) 乘 \((D\times 3D)\)。权重固定占 \(6D^2\) 字节：<b>Prefill（\(L=1024\)）</b>读一次权重在 1024 个词上复用，算术强度高，为<b>计算受限</b>；<b>单步生成（\(L=1\)）</b>算 1 个词也要读完整份权重，\(\text{AI} \approx 1\text{ FLOP/B}\)，为<b>访存带宽受限</b>。</li>
+    <li><b>多头注意力的二次方中间显存流量</b>：单头 \(S_h = Q_h K_h^T/\sqrt{d}\) 和 \(P_h = \mathrm{softmax}(S_h)\) 形状均为 \(L\times L\)。朴素实现把完整的 \(S, P\) 写入并读回 HBM 共 4 次，产生 \(\Theta(HL^2)\) 中间显存流量。</li>
+    <li><b>分块注意力（FlashAttention）省流量不省算力</b>：在片上 SRAM 驻留查询块 \(Q_i\) 及<b>在线 Softmax（Online Softmax）</b>递推统计量（行最大值 \(m_i\)、指数和 \(\ell_i\)、输出累加器 \(O_i\)），流式读入 \((K_j, V_j)\) 在片上乘 \(e^{m_{\text{old}}-m_{\text{new}}}\) 动态修正累加，不向 HBM 读写 \(S, P\)；但仍需遍历所有词对，故算术计算量仍为 \(\Theta(L^2 D)\)（\(4L^2D\) FLOPs）。</li>
+  </ul>
+
+  <div class="fstrip">
+    <b>BF16 (2B) 核心公式：</b>
+    融合 QKV：\(\text{FLOPs} = 6LD^2\)，最小流量 \(B = 8LD + 6D^2\text{ B}\)；&nbsp;
+    \(H\) 头注意力两次 GEMM：\(\text{FLOPs} = 4HL^2d = 4L^2D\)
+  </div>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论（\(D=512, H=8, d=64\)，A100 BF16 拐点 \(I^* = 312/2.039 \approx \mathbf{153\text{ FLOP/B}}\)）</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) 融合 QKV 投影两场景对比 [6分]</b>：
+        <br>• <b>Prefill（\(L=1024\)）</b>：\(\text{FLOPs} = 6(1024)(512^2) \approx \mathbf{1.61\text{ GFLOPs}}\)；流量 \(B = 5{,}767{,}168\text{ B} = \mathbf{5.50\text{ MiB}}\)（\(\mathbf{5.77\text{ MB}}\)）；\(I = \frac{3072}{11} \approx \mathbf{279\text{ FLOP/B}} &gt; 153 \implies\) <b>计算受限（Compute-bound）</b>。
+        <br>• <b>单步（\(L=1\)）</b>：\(\text{FLOPs} = 6(512^2) \approx \mathbf{1.57\text{ MFLOPs}}\)；流量 \(B = 1{,}576{,}960\text{ B} = \mathbf{1.50\text{ MiB}}\)（\(\mathbf{1.58\text{ MB}}\)）；\(I = \frac{384}{385} \approx \mathbf{0.997\text{ FLOP/B}} \ll 153 \implies\) <b>访存带宽受限（Memory-bound）</b>。</li>
+      <li><b>(b) 单头形状、注意力 FLOPs 与 \(S\) 存储 [5分]</b>：
+        单头 \(Q_h, K_h, V_h: \mathbf{1024\times 64}\)，\(S_h: \mathbf{1024\times 1024}\)，\(O_h: \mathbf{1024\times 64}\)；8 头两次注意力 GEMM 总运算量 \(= 4(1024^2)(512) = 2{,}147{,}483{,}648 \approx \mathbf{2.15\text{ GFLOPs}}\)；存全部 8 个头 \(S_h\) 需 \(8\times 1024^2\times 2\text{ B} / 2^{20} = \mathbf{16.0\text{ MiB}}\)。</li>
+      <li><b>(c) 4 次传输流量与分块注意力原理 [3分]</b>：写 \(S\) + 读 \(S\) + 写 \(P\) + 读 \(P\) \(= 4 \times 16.0 = \mathbf{64.0\text{ MiB}}\)；分块注意力用片上 Online Softmax \((m_i, \ell_i, O_i)\) 消除了这 \(64.0\text{ MiB}\) 中间流量，但因所有 \((i,j)\) 词对仍被精确计算，\(\Theta(L^2 D)\) 算术开销不变。</li>
+    </ul>
+  </div>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 7:</b> 1 MHA layer, \(D=512, H=8, d=64\), prefill \(L=1024\), BF16 (2 B). Fused \([Q\;K\;V]=X[W_Q\;W_K\;W_V]\) (\(L\times D\) by \(D\times 3D\)). A100 BF16: \(312\text{ TFLOP/s}\), \(2.039\text{ TB/s}\).<br>
+        (a) Derive projection FLOPs &amp; ideal HBM bytes in \(L,D\); evaluate both, AI, and roofline regime for \(L=1024\) and \(L=1\). [6]<br>
+        (b) Give per-head shapes of \(Q_h,K_h,V_h,S_h,O_h\); total FLOPs of the two attention GEMMs across all heads; MiB to store all \(S_h\). [5]<br>
+        (c) MiB of HBM traffic from write \(S\), read \(S\), write \(P\), read \(P\); explain how tiled attention removes quadratic traffic without removing quadratic compute. [3]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> Ridge \(I^* = 312/2.039 \approx \mathbf{153\text{ FLOP/B}}\). \(\text{FLOPs}=6LD^2\), \(B=2(LD+3D^2+3LD)=8LD+6D^2\text{ B}\). Prefill (\(L=1024\)): \(\mathbf{1.61\text{ GFLOPs}}\), \(5{,}767{,}168\text{ B}\) (\(\mathbf{5.50\text{ MiB}} / \mathbf{5.77\text{ MB}}\)), \(I \approx \mathbf{279\text{ FLOP/B}} &gt; 153 \implies\) <b>compute-bound</b>. Single-token (\(L=1\)): \(\mathbf{1.57\text{ MFLOPs}}\), \(1{,}576{,}960\text{ B}\) (\(\mathbf{1.50\text{ MiB}} / \mathbf{1.58\text{ MB}}\)), \(I \approx \mathbf{0.997\text{ FLOP/B}} \ll 153 \implies\) <b>memory-bandwidth-bound</b>.<br>
+        <b>(b)</b> \(Q_h,K_h,V_h: \mathbf{1024\times 64}\); \(S_h: \mathbf{1024\times 1024}\); \(O_h: \mathbf{1024\times 64}\). Attention GEMM FLOPs \(= 8(4L^2 d) = 4L^2 D = 2{,}147{,}483{,}648 \approx \mathbf{2.15\text{ GFLOPs}}\). Storing \(S\): \(8\times 1024^2\times 2 / 2^{20} = \mathbf{16.0\text{ MiB}}\).<br>
+        <b>(c)</b> Four transfers move \(4\times 16.0 = \mathbf{64.0\text{ MiB}}\). Tiled attention (FlashAttention) keeps \(Q_i\) and running online-softmax statistics \((m_i, \ell_i, O_i)\) in on-chip SRAM while streaming \((K_j, V_j)\) tiles and rescaling by \(e^{m_{\text{old}}-m_{\text{new}}}\), never materializing \(S\) or \(P\) in HBM; exact dense compute remains \(\Theta(L^2 D)\) because every \((i,j)\) pair is still evaluated.
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p7"> 已掌握第 7 题：\(6LD^2\) 与 \(8LD+6D^2\)、\(279\) vs \(0.997\)、\(16/64\text{ MiB}\) 与 Online Softmax</label>
+</section>
+
+<!-- ==================== Problem 8 ==================== -->
+<section class="pcard searchable" id="prob8">
+  <div class="phead">
+    <h2><span class="pnum">Problem 8</span> TPU 脉动阵列波前时序与 GPU Tensor Core 对比</h2>
+    <span class="meta">10 分（4+4+2）· 第 19 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob8">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>输出驻留（OS）波前时序</b>：每个 \(\text{PE}(i,j)\) 本地寄存器固定累加 \(C_{ij}\)，\(A\) 向右流、\(B\) 向下流；错位输入使 \(a_{ik}\) 与 \(b_{kj}\) 在第 \(t = 1 + i + j + k\) 周期同时到达 \(\text{PE}(i,j)\)。最后一个元素对在右下角 \(\text{PE}(N-1,N-1)\)、\(k=K-1\) 完成，故总周期 \(T = K + 2N - 2\)。</li>
+    <li><b>Output-Stationary vs Weight-Stationary</b>：<b>OS</b> 将输出累加器 \(C_{ij}\) 固定在 PE 内，让 \(A, B\) 流过阵列；<b>WS（Google TPU MXU 采用）</b>预先把权重 \(B_{kj}\) 固定在 PE 寄存器内，让输入激活 \(A\) 向右流动、部分和沿列向下逐级累加流出。</li>
+    <li><b>TPU MXU vs GPU Tensor Core</b>：① 架构上，MXU 是单块大尺寸二维脉动阵列（如 \(128\times 128\)），邻居直连控制极简；Tensor Core 是分散在各 SM 内的细粒度 Warp 级 MMA 单元；② 存储与编程上，MXU 由编译器（XLA/VLIW）直接从片上暂存 <code>Vmem</code> 静态供数（无硬件缓存），Tensor Core 则在 SIMT 线程模型下经 <code>__shared__</code> / 寄存器堆调用（如 <code>wmma</code> / <code>tl.dot</code>）。</li>
+  </ul>
+
+  <div class="fstrip">
+    <b>脉动阵列四公式：</b>
+    总周期 \(T = K + 2N - 2\)；&nbsp;
+    利用率 \(U = \dfrac{K}{K + 2N - 2}\)；&nbsp;
+    峰值算力 \(P_{\text{peak}} = 2N^2 f\)；&nbsp;
+    边界带宽 \(= 2N\cdot\text{Bytes}\cdot f\)
+  </div>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) \(2\times 2\) 阵列（\(N=2, K=2\)）4 周期追踪 [4分]</b>（按 \(t = 1 + i + j + k\)）：
+        <br>• Cycle 1（1 个活跃）：\(\text{PE}(0,0) \leftarrow 2\times 1 = 2\)；
+        <br>• Cycle 2（3 个活跃）：\(\text{PE}(0,0) \leftarrow 2 + 1\times 2 = \mathbf{4}\)；\(\text{PE}(0,1) \leftarrow 2\times 4 = 8\)；\(\text{PE}(1,0) \leftarrow 3\times 1 = 3\)；
+        <br>• Cycle 3（3 个活跃）：\(\text{PE}(0,1) \leftarrow 8 + 1\times 1 = \mathbf{9}\)；\(\text{PE}(1,0) \leftarrow 3 + 2\times 2 = \mathbf{7}\)；\(\text{PE}(1,1) \leftarrow 3\times 4 = 12\)；
+        <br>• Cycle 4（1 个活跃）：\(\text{PE}(1,1) \leftarrow 12 + 2\times 1 = \mathbf{14}\)。
+        <br>结果 \(C = \begin{bmatrix}\mathbf{4}&amp;\mathbf{9}\\\mathbf{7}&amp;\mathbf{14}\end{bmatrix}\)，平均 PE 利用率 \(U = \dfrac{1+3+3+1}{4\times 4} = \dfrac{8}{16} = \mathbf{0.500}\)（<b>50.0%</b>）。</li>
+      <li><b>(b) \(N=16, K=64, f=1\text{ GHz}\)（BF16 = 2B）五项指标 [4分]</b>：
+        波前周期 \(T = 64 + 32 - 2 = \mathbf{94\text{ cycles}}\)（\(\mathbf{94.0\text{ ns}}\)）；
+        利用率 \(U = 64/94 \approx \mathbf{0.681}\)（<b>68.1%</b>）；
+        峰值吞吐 \(P_{\text{peak}} = 2(16^2)(10^9) = \mathbf{512\text{ GFLOP/s}}\)；
+        平均吞吐 \(P_{\text{avg}} = 512\times\frac{64}{94} \approx \mathbf{349\text{ GFLOP/s}}\)；
+        峰值边界供数带宽 \(= (16+16)\times 2\text{ B}\times 10^9/\text{s} = \mathbf{64.0\text{ GB/s}}\)。</li>
+    </ul>
+  </div>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 8:</b> Output-stationary \(N\times N\) systolic array, \(\text{PE}(i,j)\) receives \((a_{ik}, b_{kj})\) in cycle \(1+i+j+k\).<br>
+        (a) For \(N=2, K=2\), \(A=\begin{bmatrix}2&amp;1\\3&amp;2\end{bmatrix}\), \(B=\begin{bmatrix}1&amp;4\\2&amp;1\end{bmatrix}\): cycle-by-cycle active MACs, final \(C\), average PE utilization. [4]<br>
+        (b) For \(N=16, K=64, f=1\text{ GHz}\), BF16: wavefront duration, utilization, peak &amp; average throughput (GFLOP/s), peak boundary feed bandwidth. [4]<br>
+        (c) Contrast OS vs WS dataflow; give one architectural or programming distinction between TPU systolic unit and GPU Tensor Cores. [2]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> Cycle 1: \(\text{PE}_{00}=2(1)=2\). Cycle 2: \(\text{PE}_{00}=2+1(2)=4,\; \text{PE}_{01}=2(4)=8,\; \text{PE}_{10}=3(1)=3\). Cycle 3: \(\text{PE}_{01}=8+1(1)=9,\; \text{PE}_{10}=3+2(2)=7,\; \text{PE}_{11}=3(4)=12\). Cycle 4: \(\text{PE}_{11}=12+2(1)=14\). Thus \(C=\begin{bmatrix}4&amp;9\\7&amp;14\end{bmatrix}\) and utilization \(U = 8/16 = \mathbf{0.500}\) (50.0%).<br>
+        <b>(b)</b> \(T = K+2N-2 = \mathbf{94\text{ cycles}}\) (\(94.0\text{ ns}\)); \(U = 64/94 \approx \mathbf{0.681}\) (68.1%); \(P_{\text{peak}} = 2(256)(10^9) = \mathbf{512\text{ GFLOP/s}}\); \(P_{\text{avg}} = 512(64/94) \approx \mathbf{349\text{ GFLOP/s}}\); boundary feed BW \(= 32\times 2\text{ B}\times 10^9\text{ s}^{-1} = \mathbf{64.0\text{ GB/s}}\).<br>
+        <b>(c)</b> OS keeps output accumulators \(C_{ij}\) fixed in PEs while streaming \(A\) and \(B\); WS pins weights \(B_{kj}\) in PEs while streaming activations \(A\) and partial sums. A TPU MXU is a large monolithic systolic array fed from compiler-managed <code>Vmem</code> via static XLA/VLIW scheduling, whereas GPU Tensor Cores are warp-level MMA units distributed across SIMT SMs and fed via warp registers and <code>__shared__</code> memory.
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p8"> 已掌握第 8 题：\(t=1+i+j+k\)、\(T=K+2N-2\)、\(512/349\text{ GF/s}\) 与 OS/WS/MXU 对比</label>
+</section>
+
+<!-- ==================== Problem 9 ==================== -->
+<section class="pcard searchable" id="prob9">
+  <div class="phead">
+    <h2><span class="pnum">Problem 9</span> Amdahl 定律与 Roofline 拐点端到端联合分析</h2>
+    <span class="meta">12 分（3+4+5）· 第 2/17 章 <a class="detail-lnk" href="COSC738_期末复习与作业精讲.html#prob9">查看详讲版本题 →</a></span>
+  </div>
+
+  <h3 class="subh">📌 核心知识点摘要</h3>
+  <ul class="clean">
+    <li><b>Amdahl 定律（固定串行部分限制整体上限）</b>：若原程序总时间中不可加速的串行占比为 \(f_s\)、可加速占比为 \(p = 1 - f_s\)，将可加速部分提速 \(s\) 倍后，端到端加速比为 \(S_{\text{app}}(s) = \dfrac{1}{f_s + p/s}\)，理论极限为 \(S_{\max} = \dfrac{1}{f_s}\)。</li>
+    <li><b>恰好落在 Roofline 拐点（\(I = I^*\)）的双重约束</b>：当核函数算术强度 \(I = W/B\) 恰好等于硬件拐点 \(I^* = P_{\max}/b\) 时，计算时间下界 \(W/P_{\max}\) 与访存时间下界 \(B/b\) <b>完全相等</b>（同时受算力与带宽共同限制）。根据 \(t = \max(W/P_{\max},\; B/b)\)，单独升级算力或单独升级带宽都无法缩短运行时间，必须<b>两者同时升级</b>。</li>
+  </ul>
+
+  <h3 class="subh sol">✅ 解题摘要与核心结论（CPU \(100\text{ ms} = \text{串行 }20\text{ ms} + \text{GEMM }80\text{ ms}\)；\(W=160\text{ GF}, P_{\max}=20\text{ TF/s}, b=1\text{ TB/s}\)）</h3>
+  <div class="sollist">
+    <ul>
+      <li><b>(a) Amdahl 公式与极限 [3分]</b>：\(f_s = \mathbf{0.20}\)，\(p = \mathbf{0.80}\)；\(S_{\text{app}}(s) = \dfrac{1}{0.20 + 0.80/s}\)；当 \(s=8\) 时 \(S_{\text{app}}(8) = \dfrac{1}{0.30} \approx \mathbf{3.33\times}\)；当 \(s\to\infty\) 时上限 \(S_{\max} = \dfrac{1}{0.20} = \mathbf{5.00\times}\)。</li>
+      <li><b>(b) 硬件拐点与两核评估 [4分]</b>：拐点 \(I^* = 20 / 1.0 = \mathbf{20.0\text{ FLOP/B}}\)。
+        <br>• <b>Baseline 核（\(40\text{ GB}\)）</b>：\(I = 160/40 = \mathbf{4.00\text{ FLOP/B}} &lt; 20\)（<b>访存带宽受限</b>），\(P = \mathbf{4.00\text{ TF/s}}\)，\(t_{\text{base}} = \mathbf{40.0\text{ ms}}\)。
+        <br>• <b>Tiled 核（\(8\text{ GB}\)）</b>：\(I = 160/8 = \mathbf{20.0\text{ FLOP/B}} = I^*\)（<b>恰好位于拐点，算力与带宽共同受限</b>），\(P = \mathbf{20.0\text{ TF/s}}\)，\(t_{\text{tiled}} = \mathbf{8.00\text{ ms}}\)。</li>
+      <li><b>(c) 端到端加速比与达到 \(4.00\times\) 的最低硬件规格 [5分]</b>：
+        <br>• Baseline：\(s = 80/40 = \mathbf{2.00\times}\)，\(S_{\text{app}} = 100/(20+40) \approx \mathbf{1.67\times}\)；
+        <br>• Tiled：\(s = 80/8 = \mathbf{10.0\times}\)，\(S_{\text{app}} = 100/(20+8) \approx \mathbf{3.57\times} &lt; 4.00\times\) → 在该加速器上<b>不能达到 \(4\times\)</b>。
+        <br>• 要达 \(4.00\times\)，总时间需 \(\le 100/4 = 25.0\text{ ms} \implies t_{\text{GEMM}} \le \mathbf{5.00\text{ ms}}\)，必须<b>同时满足</b>：
+        \[P'_{\max} \ge \frac{160\text{ GF}}{5.00\text{ ms}} = \mathbf{32.0\text{ TFLOP/s}} \quad\text{且}\quad b' \ge \frac{8\text{ GB}}{5.00\text{ ms}} = \mathbf{1.60\text{ TB/s}}.\]
+        若只升级其中一个，另一项耗时仍固定在 \(8.00\text{ ms}\)，\(\max(t_{\text{comp}}, t_{\text{mem}})\) 仍为 \(8.00\text{ ms}\)，端到端加速比保持 \(3.57\times\) 不变。</li>
+    </ul>
+  </div>
+
+  <div class="proj">
+    <b>🔗 项目关联（Project 01）：</b>整机解码中单层 MLA 核提速 \(2.63\times\)，但每步仍需读取 26 层 MoE 权重（固定非注意力耗时，对应本题的 \(20\text{ ms}\)），因此单步延迟受 Amdahl 定律约束；量化的主要端到端收益是扩大并发容量、消除抢占重算，使服务吞吐量提升 \(2.17\times\)。
+  </div>
+
+  <details class="drawer">
+    <summary><span>🇬🇧 展开英文原题全文与考场英文简答</span><button class="copybtn" type="button">复制英文简答</button></summary>
+    <div class="dbody">
+      <div class="qorig">
+        <b>Problem 9:</b> Reference CPU runtime \(100\text{ ms}\) \(= 20\text{ ms}\) unacceleratable serial \(+ 80\text{ ms}\) parallel GEMM (\(160\text{ GFLOPs}\)). Accelerator: \(P_{\max}=20\text{ TFLOP/s}\), \(b=1\text{ TB/s}\). Baseline transfers \(40\text{ GB}\); tiled transfers \(8\text{ GB}\). Decimal units.<br>
+        (a) Serial/parallel fractions, Amdahl formula \(S_{\text{app}}(s)\), speedup at \(s=8\), limit as \(s\to\infty\). [3]<br>
+        (b) Ridge point; AI, throughput, limiting regime, and ideal GEMM runtime for both kernels; identify any ridge case. [4]<br>
+        (c) GEMM-only &amp; app speedups; can tiled reach \(4\times\) on this accelerator? Minimum \(P'_{\max}\) and \(b'\) for \(4\times\) at \(8\text{ GB}\), and why upgrading one resource fails. [5]
+      </div>
+      <div class="ans-en">
+        <b>(a)</b> \(f_s = 0.20,\; p = 0.80\); \(S_{\text{app}}(s) = \dfrac{1}{0.20 + 0.80/s}\). \(S_{\text{app}}(8) = 1/0.30 \approx \mathbf{3.33\times}\); \(S_{\max} = 1/0.20 = \mathbf{5.00\times}\).<br>
+        <b>(b)</b> Ridge \(I^* = 20/1.0 = \mathbf{20.0\text{ FLOP/B}}\). Baseline (\(40\text{ GB}\)): \(I=\mathbf{4.00\text{ FLOP/B}} &lt; 20\) (memory-bound), \(P=\mathbf{4.00\text{ TFLOP/s}}\), \(t=\mathbf{40.0\text{ ms}}\). Tiled (\(8\text{ GB}\)): \(I=\mathbf{20.0\text{ FLOP/B}} = I^*\) (<b>at the ridge point — jointly compute- and memory-bandwidth-bound</b>), \(P=\mathbf{20.0\text{ TFLOP/s}}\), \(t=\mathbf{8.00\text{ ms}}\).<br>
+        <b>(c)</b> Baseline: \(s=\mathbf{2.00\times},\; S_{\text{app}}=100/60\approx\mathbf{1.67\times}\). Tiled: \(s=\mathbf{10.0\times},\; S_{\text{app}}=100/28\approx\mathbf{3.57\times}\). <b>No</b>, it cannot reach \(4\times\) because \(8.00\text{ ms}\) already saturates both \(20\text{ TF/s}\) and \(1.0\text{ TB/s}\). Reaching \(4.00\times\) requires \(20 + t_{\text{GEMM}} \le 25.0\text{ ms} \implies t_{\text{GEMM}} \le \mathbf{5.00\text{ ms}}\), requiring <b>both</b> \(P'_{\max} \ge 160/5 = \mathbf{32.0\text{ TFLOP/s}}\) AND \(b' \ge 8/5 = \mathbf{1.60\text{ TB/s}}\). Because the tiled kernel sits at the original ridge (\(t_{\text{comp}}=t_{\text{mem}}=8.00\text{ ms}\)), upgrading only one leaves \(t_{\text{GEMM}} = \max(W/P'_{\max}, B/b') \ge 8.00\text{ ms}\).
+      </div>
+    </div>
+  </details>
+
+  <label class="chk"><input type="checkbox" data-id="s-p9"> 已掌握第 9 题：Amdahl 公式与 \(5\times\) 上限、拐点双受限判定、\(32\text{ TF/s} + 1.6\text{ TB/s}\) 双升级推导</label>
+</section>
+
+</main>
+</div>
+
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/contrib/auto-render.min.js"></script>
+<script>
+(function(){
+  // 0. 兼容 final/ 与 HPC-Notes/ 两个目录的跳转路径
+  if (location.pathname.indexOf('/final/') !== -1) {
+    var e1 = document.getElementById('lnkExamNotes');
+    var e2 = document.getElementById('lnkFullNotes');
+    if (e1) e1.href = '../HPC-Notes/HPC_exam_notes.html';
+    if (e2) e2.href = '../HPC-Notes/HPC_notes.html';
+  }
+
+  // 1. KaTeX 公式离线优先渲染
+  function doRender(){
+    if (typeof renderMathInElement === 'function') {
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: '\\[', right: '\\]', display: true},
+          {left: '\\(', right: '\\)', display: false}
+        ],
+        throwOnError: false
+      });
+    }
+  }
+  function loadPair(kUrl, arUrl, onFail){
+    var s1 = document.createElement('script');
+    s1.src = kUrl;
+    s1.onload = function(){
+      var s2 = document.createElement('script');
+      s2.src = arUrl;
+      s2.onload = doRender;
+      if (onFail) s2.onerror = onFail;
+      document.head.appendChild(s2);
+    };
+    if (onFail) s1.onerror = onFail;
+    document.head.appendChild(s1);
+  }
+  if (typeof renderMathInElement === 'function') {
+    doRender();
+  } else {
+    loadPair(
+      '../HPC-Notes/assets/katex/katex.min.js',
+      '../HPC-Notes/assets/katex/contrib/auto-render.min.js',
+      function(){
+        loadPair(
+          'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js',
+          'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js'
+        );
+      }
+    );
+  }
+
+  // 2. 顶部阅读进度条
+  var bar = document.getElementById('progress');
+  window.addEventListener('scroll', function(){
+    var h = document.documentElement;
+    var max = Math.max(1, h.scrollHeight - h.clientHeight);
+    bar.style.width = Math.min(100, (h.scrollTop / max) * 100) + '%';
+  }, {passive: true});
+
+  // 3. 深浅色切换
+  var themeKey = 'cosc738-final-theme';
+  var savedTheme = localStorage.getItem(themeKey);
+  if (savedTheme === 'dark' || savedTheme === 'light') {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', cur);
+    localStorage.setItem(themeKey, cur);
+  });
+
+  // 4. 一键展开 / 收起全部英文原题与简答
+  var toggleBtn = document.getElementById('toggleDrawer');
+  var allOpen = false;
+  toggleBtn.addEventListener('click', function(){
+    allOpen = !allOpen;
+    document.querySelectorAll('details.drawer').forEach(function(d){ d.open = allOpen; });
+    toggleBtn.textContent = allOpen ? '收起英文原题/答法' : '展开英文原题/答法';
+  });
+
+  // 5. 复制英文简答
+  document.querySelectorAll('.copybtn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      var d = btn.closest('details.drawer');
+      var ans = d ? d.querySelector('.ans-en') : null;
+      if (!ans) return;
+      var txt = ans.innerText.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+      }
+      var old = btn.textContent;
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = old; }, 1300);
+    });
+  });
+
+  // 6. 9 题掌握进度持久化
+  var prefix = 'cosc738-sum-chk-';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.chk input[type="checkbox"]'));
+  var progEl = document.getElementById('progBox');
+  function refreshProg(){
+    var cnt = 0;
+    boxes.forEach(function(cb){
+      var lbl = cb.closest('.chk');
+      if (cb.checked) { cnt++; if (lbl) lbl.classList.add('done'); }
+      else if (lbl) { lbl.classList.remove('done'); }
+    });
+    progEl.textContent = '已过完题目：' + cnt + ' / ' + boxes.length;
+  }
+  boxes.forEach(function(cb){
+    var id = cb.getAttribute('data-id');
+    if (id && localStorage.getItem(prefix + id) === '1') cb.checked = true;
+    cb.addEventListener('change', function(){
+      if (id) localStorage.setItem(prefix + id, cb.checked ? '1' : '0');
+      refreshProg();
+    });
+  });
+  refreshProg();
+
+  // 7. 关键词过滤
+  var searchEl = document.getElementById('search');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.searchable'));
+  searchEl.addEventListener('input', function(){
+    var q = searchEl.value.trim().toLowerCase();
+    cards.forEach(function(c){
+      if (!q || c.textContent.toLowerCase().indexOf(q) !== -1) c.classList.remove('hidden');
+      else c.classList.add('hidden');
+    });
+  });
+
+  // 8. 目录高亮
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a.item'));
+  var map = {};
+  links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(ent){
+        if (ent.isIntersecting && map[ent.target.id]) {
+          links.forEach(function(a){ a.classList.remove('active'); });
+          map[ent.target.id].classList.add('active');
+        }
+      });
+    }, {rootMargin: '-15% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>
