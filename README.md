@@ -4,10 +4,10 @@ Review notes for COSC/ECCE 738 High-Performance Computing (Khalifa University, F
 
 Open one of the four offline-ready HTML guides in a browser:
 
-- `COSC738_期末复习与作业精讲.html` — The nine Study Guide problems, one section each: the course material the problem uses (short, in Chinese, with the must-know items in bold), the data the problem gives, and a worked solution in plain English.
+- `COSC738_期末复习与作业精讲.html` — The nine Study Guide problems, one section each: the course material the problem uses (short, in Chinese, with the must-know items in bold), a legend for every symbol the problem uses, the data the problem gives, and a worked solution in plain English, written the way it can be copied onto the exam paper.
 - `HPC_notes.html` — Full 19-chapter bilingual review notes.
 - `HPC_exam_notes.html` — Short version for the last days before the exam (core concepts, must-know formulas and worked examples).
-- `COSC738_期末复习与作业精讲_精简版.html` — One-page summary of the same nine problems (key takeaways, core formula and the final result per problem).
+- `COSC738_期末复习与作业精讲_精简版.html` — Eight pages for the last night: per problem the must-know points, the same symbol legend and the final answers only.
 
 All four work offline: the formula and code-highlighting libraries are in `assets/` and the figures are embedded or in `img/`.
 

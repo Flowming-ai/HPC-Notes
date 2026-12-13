@@ -72,6 +72,9 @@ code{font-family:var(--mono); font-size:.9em; background:#eef1f6; padding:1px 5p
 .f .fm{text-align:center; margin:4px 0 8px; font-size:1.02em}
 .f .lg{font-size:13.5px; color:#334; line-height:1.65}
 .f .lg div{margin:2px 0}
+.sym{background:#fcfcfe; border:1px dashed #c9d3e6; border-radius:9px; padding:9px 14px; margin:12px 0; font-size:13.8px; line-height:1.75}
+.sym .st{font-weight:700; color:var(--accent); margin-right:5px}
+.sym div{margin:2px 0}
 .note{background:var(--amber-bg); border-left:4px solid #e3a008; border-radius:0 8px 8px 0; padding:9px 14px; margin:12px 0; font-size:14.3px}
 .note .nt{font-weight:700; color:var(--amber); margin-right:4px}
 
@@ -86,6 +89,8 @@ code{font-family:var(--mono); font-size:.9em; background:#eef1f6; padding:1px 5p
 .ans p{margin:6px 0}
 .ans ol,.ans ul{margin:6px 0}
 .ans .en{font-size:14.6px}
+.ln{margin:4px 0 4px 2px; line-height:1.8}
+.ln .lb{font-weight:700; color:#15466b; margin-right:6px}
 .idea{font-size:14.3px; color:#3b4557; margin:8px 0}
 .idea .il{font-weight:700; color:var(--accent); margin-right:5px}
 
@@ -152,6 +157,13 @@ figcaption{font-size:13px; color:var(--muted); margin-top:5px}
 <h2 class="ph"><span class="pn">Problem 1</span> OpenMP 并行矩阵乘法 <span class="pm">10 分 · 17 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span>\(A\) 是 \(M\times K\) 的矩阵（\(M\) 行 \(K\) 列），\(B\) 是 \(K\times N\)，乘出来的 \(C=AB\) 是 \(M\times N\)。</div>
+  <div>\(i\) = \(C\) 的行号（取 0 到 \(M-1\)），\(j\) = \(C\) 的列号（0 到 \(N-1\)），\(k\) = 求和用的内维下标（0 到 \(K-1\)）。<b>全卷下标一律从 0 开始</b>。</div>
+  <div>\(C_{ij}=\sum_{k=0}^{K-1}A_{ik}B_{kj}\)：\(\sum\)（西格玛）表示<b>把后面的式子对所有 \(k\) 加起来</b>；\(A_{ik}\) = \(A\) 的第 \(i\) 行第 \(k\) 列那个数。</div>
+  <div>讲调度时 \(n\) = 循环的迭代次数，\(t\) = 线程个数。</div>
+</div>
 
 <h4>1. OpenMP 是什么、怎么用</h4>
 <ul>
@@ -280,23 +292,17 @@ C[i*N+j]=sum;</code></pre>
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
-<div class="tw">
-<table>
-<thead><tr><th>Schedule</th><th>Thread 0</th><th>Thread 1</th><th>Thread 2</th><th class="num">Elapsed time</th></tr></thead>
-<tbody>
-<tr><th>Contiguous blocks of 4</th>
-    <td>rows 1–4 = 1+2+3+4 = <b>10</b></td>
-    <td>rows 5–8 = 5+6+7+8 = <b>26</b></td>
-    <td>rows 9–12 = 9+10+11+12 = <b>42</b></td>
-    <td class="num"><b>42</b></td></tr>
-<tr><th><code>schedule(static,2)</code></th>
-    <td>rows 1,2,7,8 = 1+2+7+8 = <b>18</b></td>
-    <td>rows 3,4,9,10 = 3+4+9+10 = <b>26</b></td>
-    <td>rows 5,6,11,12 = 5+6+11+12 = <b>34</b></td>
-    <td class="num"><b>34</b></td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Block schedule</b> (four consecutive rows per thread):</p>
+<div class="ln"><span class="lb">T0:</span>rows 1–4 → \(1+2+3+4=\mathbf{10}\)</div>
+<div class="ln"><span class="lb">T1:</span>rows 5–8 → \(5+6+7+8=\mathbf{26}\)</div>
+<div class="ln"><span class="lb">T2:</span>rows 9–12 → \(9+10+11+12=\mathbf{42}\)</div>
+<div class="ln"><span class="lb">Elapsed:</span>\(\max(10,26,42)=\mathbf{42}\) time units</div>
+<p><b><code>schedule(static,2)</code></b> (chunks of 2 handed out round-robin: T0 gets rows 1,2 then 7,8 …):</p>
+<div class="ln"><span class="lb">T0:</span>rows 1,2,7,8 → \(1+2+7+8=\mathbf{18}\)</div>
+<div class="ln"><span class="lb">T1:</span>rows 3,4,9,10 → \(3+4+9+10=\mathbf{26}\)</div>
+<div class="ln"><span class="lb">T2:</span>rows 5,6,11,12 → \(5+6+11+12=\mathbf{34}\)</div>
+<div class="ln"><span class="lb">Elapsed:</span>\(\max(18,26,34)=\mathbf{34}\) time units</div>
+
 <p>Total work is \(1+2+\dots+12=78\), so the ideal balanced time is \(78/3=26\).</p>
 <p><b>Preferred: <code>schedule(static,2)</code></b> — it finishes in 34 instead of 42 time units (about 19% faster) because the chunks of 2 are handed out round-robin, so each thread gets a mix of cheap and expensive rows. The block schedule gives all the long rows to one thread, which then decides the elapsed time.</p>
 </div>
@@ -308,6 +314,14 @@ C[i*N+j]=sum;</code></pre>
 <h2 class="ph"><span class="pn">Problem 2</span> MPI 分布式内存矩阵乘法 <span class="pm">10 分 · 18 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span>\(p\) = 进程总数（本题 4 个）；\(r\) = <b>rank</b>，进程编号 \(0,1,\dots,p-1\)。</div>
+  <div>\(A_{:,r}\) = 矩阵 \(A\) 的<b>第 \(r\) 列</b>（竖着的一条，\(M\times1\)）；\(B_{r,:}\) = \(B\) 的<b>第 \(r\) 行</b>（横着的一条，\(1\times N\)）；冒号表示“这一维全要”。</div>
+  <div>\(C^{(r)}\) = rank \(r\) 自己算出的<b>部分矩阵</b>，上标 \((r)\) 只是编号、不是次方；\(b^{T}\) 的上标 \(T\) 是<b>转置</b>，把一列立成一行。</div>
+  <div>\(\sum_{r}\) = 对所有 \(r\) 求和；\(\lceil x\rceil\) = <b>向上取整</b>（\(\lceil 3.2\rceil=4\)）；\(\log_2 p\) = 2 的几次方等于 \(p\)（\(\log_2 4=2\)）。</div>
+  <div>\(M,N,K\) 同第 1 题：\(A\) 是 \(M\times K\)，\(B\) 是 \(K\times N\)，\(C\) 是 \(M\times N\)（本题 \(M=N=2,\;K=4\)）。</div>
+</div>
 
 <h4>1. MPI 是什么</h4>
 <ul>
@@ -376,18 +390,12 @@ rank \(r\) 手里只有 \(A\) 的第 \(r\) 列和 \(B\) 的第 \(r\) 行，各�
 <p><b>Global result:</b> \(C=\sum_{r=0}^{3}C^{(r)}\) — an element-wise sum of four \(2\times2\) matrices.</p>
 <p><b>Rank 2:</b> \(a=A_{:,2}=\begin{bmatrix}2\\0\end{bmatrix}\), \(b=B_{2,:}=\begin{bmatrix}4&amp;0\end{bmatrix}\), so
 \(C^{(2)}=\begin{bmatrix}2\cdot4&amp;2\cdot0\\0\cdot4&amp;0\cdot0\end{bmatrix}=\begin{bmatrix}8&amp;0\\0&amp;0\end{bmatrix}\).</p>
-<div class="tw">
-<table>
-<thead><tr><th class="num">\(C^{(0)}\)</th><th class="num">\(C^{(1)}\)</th><th class="num">\(C^{(2)}\)</th><th class="num">\(C^{(3)}\)</th><th class="num">sum \(=C\)</th></tr></thead>
-<tbody><tr>
-<td class="num">\(\begin{bmatrix}2&amp;1\\4&amp;2\end{bmatrix}\)</td>
-<td class="num">\(\begin{bmatrix}0&amp;0\\1&amp;3\end{bmatrix}\)</td>
-<td class="num">\(\begin{bmatrix}8&amp;0\\0&amp;0\end{bmatrix}\)</td>
-<td class="num">\(\begin{bmatrix}0&amp;2\\0&amp;6\end{bmatrix}\)</td>
-<td class="num">\(\begin{bmatrix}\mathbf{10}&amp;\mathbf{3}\\\mathbf{5}&amp;\mathbf{11}\end{bmatrix}\)</td>
-</tr></tbody>
-</table>
-</div>
+<div class="ln"><span class="lb">rank 0:</span>\(C^{(0)}=\begin{bmatrix}1\\2\end{bmatrix}\begin{bmatrix}2&amp;1\end{bmatrix}=\begin{bmatrix}2&amp;1\\4&amp;2\end{bmatrix}\)</div>
+<div class="ln"><span class="lb">rank 1:</span>\(C^{(1)}=\begin{bmatrix}0\\1\end{bmatrix}\begin{bmatrix}1&amp;3\end{bmatrix}=\begin{bmatrix}0&amp;0\\1&amp;3\end{bmatrix}\)</div>
+<div class="ln"><span class="lb">rank 2:</span>\(C^{(2)}=\begin{bmatrix}8&amp;0\\0&amp;0\end{bmatrix}\) (above)</div>
+<div class="ln"><span class="lb">rank 3:</span>\(C^{(3)}=\begin{bmatrix}1\\3\end{bmatrix}\begin{bmatrix}0&amp;2\end{bmatrix}=\begin{bmatrix}0&amp;2\\0&amp;6\end{bmatrix}\)</div>
+<div class="ln"><span class="lb">sum:</span>\(C=C^{(0)}+C^{(1)}+C^{(2)}+C^{(3)}=\begin{bmatrix}2{+}0{+}8{+}0&amp;1{+}0{+}0{+}2\\4{+}1{+}0{+}0&amp;2{+}3{+}0{+}6\end{bmatrix}=\begin{bmatrix}\mathbf{10}&amp;\mathbf{3}\\\mathbf{5}&amp;\mathbf{11}\end{bmatrix}\)</div>
+
 <p>Check with the ordinary product: \(C_{00}=1\cdot2+0\cdot1+2\cdot4+1\cdot0=10\) ✓, \(C_{11}=2\cdot1+1\cdot3+0\cdot0+3\cdot2=11\) ✓.</p>
 </div>
 </div>
@@ -436,6 +444,14 @@ MPI_Reduce(<b>local</b>, C, <b>4</b>, MPI_DOUBLE, MPI_SUM, <b>0</b>, MPI_COMM_WO
 <h2 class="ph"><span class="pn">Problem 3</span> GPU 执行配置与 CUDA 索引 <span class="pm">10 分 · 17 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span><b>host</b> = CPU 这一侧，<b>device</b> = GPU 这一侧，<b>kernel</b> = 用 <code>__global__</code> 写的、在 GPU 上跑的那个函数。</div>
+  <div>\(b_x,b_y,b_z\) = <code>blockIdx.x/.y/.z</code>，<b>这个块在网格里的坐标</b>；\(G_x,G_y,G_z\) = <code>gridDim</code>，<b>网格每个方向有几个块</b>。</div>
+  <div>\(t_x,t_y,t_z\) = <code>threadIdx</code>，<b>线程在块里的坐标</b>；\(B_x,B_y,B_z\) = <code>blockDim</code>，<b>一个块每个方向有几个线程</b>；\(T=B_xB_yB_z\) = 每块线程总数。</div>
+  <div>\(t\) = 块内局部线程号，\(b\) = 块的线性编号，myID = 全局发射号（整个 grid 里的第几个线程）。</div>
+  <div>\(M\) = 数组行数（19），\(N\) = 数组列数（37），\(r\) = 行号，\(c\) = 列号；\(\lceil x\rceil\) = <b>向上取整</b>。</div>
+</div>
 
 <h4>1. CPU 与 GPU 的设计哲学</h4>
 <div class="tw">
@@ -494,18 +510,12 @@ MPI_Reduce(<b>local</b>, C, <b>4</b>, MPI_DOUBLE, MPI_SUM, <b>0</b>, MPI_COMM_WO
 <span class="al">ANSWER</span>
 <div class="en">
 <p><b>Why a GPU fits this work:</b> every output element \(C_{ij}=A_{ij}+B_{ij}\) is independent, uses the same instruction and reads contiguous memory. A GPU is throughput-oriented: many simple, energy-efficient ALUs and thousands of threads, so while one group of threads waits for memory the hardware runs another group and the long memory latency is hidden. A CPU is latency-oriented — big caches, branch prediction, few threads — which helps serial code but is wasted here. Only the 703 additions matter, and the GPU does them in parallel.</p>
-<div class="tw">
-<table>
-<thead><tr><th>Quantity</th><th>Calculation</th><th class="num">Result</th></tr></thead>
-<tbody>
-<tr><td>Grid dimensions</td><td>\(G_x=\lceil 37/8\rceil=5\), \(G_y=\lceil 19/4\rceil=5\), \(G_z=1\)</td><td class="num"><b>(5, 5, 1)</b></td></tr>
-<tr><td>Threads per block</td><td>\(8\times4\times1\)</td><td class="num">32</td></tr>
-<tr><td>Total launched threads</td><td>\(5\times5\times32\)</td><td class="num"><b>800</b></td></tr>
-<tr><td>Useful elements</td><td>\(19\times37\)</td><td class="num">703</td></tr>
-<tr><td>Threads masked out</td><td>\(800-703\)</td><td class="num"><b>97</b></td></tr>
-</tbody>
-</table>
-</div>
+<div class="ln"><span class="lb">Grid:</span>\(G_x=\lceil N/B_x\rceil=\lceil 37/8\rceil=5\), \(G_y=\lceil M/B_y\rceil=\lceil 19/4\rceil=5\), \(G_z=1\) \(\Rightarrow\) grid \(=\mathbf{(5,5,1)}\)</div>
+<div class="ln"><span class="lb">Threads per block:</span>\(8\times4\times1=32\)</div>
+<div class="ln"><span class="lb">Launched threads:</span>\(5\times5\times32=\mathbf{800}\)</div>
+<div class="ln"><span class="lb">Useful elements:</span>\(19\times37=703\)</div>
+<div class="ln"><span class="lb">Masked out:</span>\(800-703=\mathbf{97}\)</div>
+
 <p>The grid covers \(40\times20\) positions, so the boundary check discards the 3 extra columns and 1 extra row.</p>
 </div>
 </div>
@@ -515,19 +525,13 @@ MPI_Reduce(<b>local</b>, C, <b>4</b>, MPI_DOUBLE, MPI_SUM, <b>0</b>, MPI_COMM_WO
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
-<div class="tw">
-<table>
-<thead><tr><th>Quantity</th><th>Formula and substitution</th><th class="num">Result</th></tr></thead>
-<tbody>
-<tr><td>Column</td><td>\(c=b_xB_x+t_x=3\times8+5\)</td><td class="num"><b>29</b></td></tr>
-<tr><td>Row</td><td>\(r=b_yB_y+t_y=2\times4+1\)</td><td class="num"><b>9</b></td></tr>
-<tr><td>Row-major index</td><td>\(r\cdot N+c=9\times37+29=333+29\)</td><td class="num"><b>362</b></td></tr>
-<tr><td>Local thread ID</td><td>\(t=t_x+B_xt_y=5+8\times1\)</td><td class="num"><b>13</b></td></tr>
-<tr><td>Linear block ID</td><td>\(b=b_x+G_xb_y=3+5\times2\)</td><td class="num">13</td></tr>
-<tr><td>Global launch ID</td><td>\(\text{myID}=b\cdot T+t=13\times32+13=416+13\)</td><td class="num"><b>429</b></td></tr>
-</tbody>
-</table>
-</div>
+<div class="ln"><span class="lb">Column:</span>\(c=b_xB_x+t_x=3\times8+5=\mathbf{29}\)</div>
+<div class="ln"><span class="lb">Row:</span>\(r=b_yB_y+t_y=2\times4+1=\mathbf{9}\)</div>
+<div class="ln"><span class="lb">Array index:</span>\(r\cdot N+c=9\times37+29=333+29=\mathbf{362}\)</div>
+<div class="ln"><span class="lb">Local thread ID:</span>\(t=t_x+B_xt_y=5+8\times1=\mathbf{13}\)</div>
+<div class="ln"><span class="lb">Linear block ID:</span>\(b=b_x+G_xb_y=3+5\times2=13\)</div>
+<div class="ln"><span class="lb">Global launch ID:</span>\(\text{myID}=b\cdot T+t=13\times32+13=416+13=\mathbf{429}\)</div>
+
 <p>Both results are inside the array (\(9&lt;19\), \(29&lt;37\)), so this thread does useful work.</p>
 <p><b>Why the launch ID is not the array index:</b> the launch ID counts threads <b>block by block</b> — block 13 owns IDs 416–447 — while the array index counts elements <b>row by row</b> across the full width of 37. The 2-D grid is padded to \(40\times20=800\) positions, 97 of which have no element at all, so the two numbering orders simply do not match (here 429 vs 362). They coincide only for a 1-D launch whose block size divides the array length exactly.</p>
 </div>
@@ -559,6 +563,14 @@ cudaMemcpy(C,d_C,19*37*sizeof(float),cudaMemcpyDeviceToHost);</code></pre>
 <h2 class="ph"><span class="pn">Problem 4</span> Warp 执行与存储组织 <span class="pm">12 分 · 21 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span><b>SM</b>（streaming multiprocessor）= GPU 里一个独立的计算单元，块被分配到 SM 上执行；<b>warp</b> = 32 个线程一组；<b>lane</b> = warp 里的一条通道，一条 lane 跑一个线程，\(\ell\) = lane 编号（0–31）。</div>
+  <div>\(B\) = 每块线程数（本题 50 或 256）；\(r\) = <b>每个线程占用的寄存器个数</b>（64）；\(R\) = 一个 SM 上能同时常驻几个块。</div>
+  <div>\(T_{\max}\) = 每 SM 最大常驻线程数（2,048）；\(\text{Reg}_{SM}\) = 每 SM 的寄存器总数（65,536 个）；\(\text{SMEM}_{SM}\) = 每 SM 的共享内存（164 KiB）；\(\text{SMEM}_{\text{blk}}\) = 每块申请的共享内存（48 KiB）；\(W_{\max}\) = 每 SM 最大常驻 warp 数（64）。</div>
+  <div>\(a\) = 访存的起始字节地址；\(x\bmod 32\) = \(x\) 除以 32 的<b>余数</b>；\(\lceil x\rceil\)/\(\lfloor x\rfloor\) = 向上/<b>向下取整</b>（\(\lfloor3.42\rfloor=3\)）。</div>
+  <div>KiB \(=2^{10}=1{,}024\) 字节（<b>带 i 的是 2 的幂</b>）；FP32 = 32 位浮点，每个数 4 字节；sector（扇区）= 显存一次搬运的最小单位，32 字节。</div>
+</div>
 
 <h4>1. Warp（线程束）</h4>
 <ul>
@@ -622,17 +634,11 @@ cudaMemcpy(C,d_C,19*37*sizeof(float),cudaMemcpyDeviceToHost);</code></pre>
 <p><b>Kernel 1.</b> Warps per block \(=\lceil 50/32\rceil=2\) (a warp never spans two blocks), so launched warps \(=12\times2=\mathbf{24}\).<br>
 Useful lanes \(=\dfrac{12\times50}{24\times32}=\dfrac{600}{768}=\mathbf{0.781=78.1\%}\) — 168 lanes are idle because 50 does not fill two warps.</p>
 <p><b>Kernel 2.</b> Resident blocks per SM, one limit per resource:</p>
-<div class="tw">
-<table>
-<thead><tr><th>Resource</th><th>Calculation</th><th class="num">Blocks</th></tr></thead>
-<tbody>
-<tr><td>Block slots</td><td>given</td><td class="num">16</td></tr>
-<tr><td>Threads</td><td>\(2048/256\)</td><td class="num">8</td></tr>
-<tr><td>Registers</td><td>\(65{,}536/(256\times64)=65{,}536/16{,}384\)</td><td class="num">4</td></tr>
-<tr><td><b>Shared memory</b></td><td>\(\lfloor164/48\rfloor=\lfloor3.42\rfloor\)</td><td class="num"><b>3</b></td></tr>
-</tbody>
-</table>
-</div>
+<div class="ln"><span class="lb">Block slots:</span>16 blocks (given)</div>
+<div class="ln"><span class="lb">Threads:</span>\(T_{\max}/B=2048/256=8\) blocks</div>
+<div class="ln"><span class="lb">Registers:</span>\(\text{Reg}_{SM}/(B\cdot r)=65{,}536/(256\times64)=65{,}536/16{,}384=4\) blocks</div>
+<div class="ln"><span class="lb">Shared memory:</span>\(\lfloor 164/48\rfloor=\lfloor3.42\rfloor=\mathbf{3}\) blocks</div>
+
 <p>\(R=\min(16,8,4,3)=\mathbf{3}\) blocks, and <b>shared memory is the limiting resource</b>.<br>
 Warps per block \(=256/32=8\), so resident warps \(=3\times8=\mathbf{24}\).<br>
 Occupancy \(=24/64=\mathbf{0.375=37.5\%}\).</p>
@@ -644,15 +650,15 @@ Occupancy \(=24/64=\mathbf{0.375=37.5\%}\).</p>
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
-<div class="tw">
-<table>
-<thead><tr><th>Case</th><th>Addresses</th><th class="num">Sectors</th><th class="num">Bytes moved</th><th class="num">Useful</th><th class="num">Efficiency</th></tr></thead>
-<tbody>
-<tr><td><b>A</b> \(a+4\ell\)</td><td>\(a\) … \(a+127\): one contiguous 128 B block, aligned</td><td class="num">\(128/32=\mathbf{4}\)</td><td class="num">\(4\times32=\mathbf{128}\) B</td><td class="num">128 B</td><td class="num"><b>100%</b></td></tr>
-<tr><td><b>B</b> \(a+32\ell\)</td><td>stride 32 B: every lane starts a new sector</td><td class="num"><b>32</b></td><td class="num">\(32\times32=\mathbf{1024}\) B</td><td class="num">128 B</td><td class="num"><b>12.5%</b></td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Case A</b> (\(a+4\ell\)): the 32 lanes cover bytes \(a\) … \(a+127\), one aligned contiguous 128 B block.</p>
+<div class="ln"><span class="lb">Sectors:</span>\(128/32=\mathbf{4}\)</div>
+<div class="ln"><span class="lb">Bytes transferred:</span>\(4\times32=\mathbf{128}\) B; useful \(=32\times4=128\) B</div>
+<div class="ln"><span class="lb">Efficiency:</span>\(128/128=\mathbf{100\%}\)</div>
+<p><b>Case B</b> (\(a+32\ell\)): stride 32 B, so every lane starts its own sector.</p>
+<div class="ln"><span class="lb">Sectors:</span>\(\mathbf{32}\)</div>
+<div class="ln"><span class="lb">Bytes transferred:</span>\(32\times32=\mathbf{1024}\) B; useful \(=128\) B</div>
+<div class="ln"><span class="lb">Efficiency:</span>\(128/1024=\mathbf{12.5\%}\)</div>
+
 <p><b>Coalescing:</b> global memory is served in 32-byte aligned sectors. When the 32 lanes of a warp ask for <b>consecutive</b> words, their requests fall into a few sectors and the hardware merges them into a few transactions — every transferred byte is used. When the stride is 32 bytes or more, each lane needs its own sector, so the GPU moves 8× more data than the warp uses and the effective bandwidth drops to 12.5% of the peak.</p>
 </div>
 </div>
@@ -679,6 +685,15 @@ Occupancy \(=24/64=\mathbf{0.375=37.5\%}\).</p>
 <h2 class="ph"><span class="pn">Problem 5</span> 共享内存分块 CUDA GEMM <span class="pm">14 分 · 25 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span>\(A\) 是 \(M\times K\)，\(B\) 是 \(K\times N\)，\(C=AB\) 是 \(M\times N\)；\(r\) = 输出的行号，\(c\) = 列号，\(k\) = 内维下标，\(s\) = 第几个 stage。</div>
+  <div><b>\(T\) = 分块（tile）的边长</b>，一个 tile 是 \(T\times T\)（本题 2 或 16）；<b>tile</b> = 从大矩阵上切下来的小方块；<b>stage（阶段）</b> = 沿 \(K\) 方向的第几轮搬运+计算。</div>
+  <div>\(W\) = 总浮点运算数（单位 FLOP）；\(B_{\text{in}}\) = 从显存<b>读</b>进来的字节数，\(B_{\text{out}}\) = <b>写</b>回去的字节数。</div>
+  <div><b>AI = arithmetic intensity，算术强度 = 每搬 1 字节能做几次浮点运算</b>（单位 FLOP/B）；越大说明数据被复用得越充分。</div>
+  <div><b>FLOP</b> = 一次浮点运算；<b>1 次乘加（\(a\times b+c\)）记作 2 FLOPs</b>；FP32 每个数 <b>4 字节</b>；GiB \(=2^{30}\) 字节，MiB \(=2^{20}\) 字节。</div>
+  <div><b>共享内存</b> = 片上、一个块共用的快速存储；<b>寄存器</b> = 每个线程私有的最快存储；<b>barrier（栅栏）</b> = 让块内线程在这一行等齐。</div>
+</div>
 
 <h4>1. 朴素 kernel 为什么慢</h4>
 <p>一个线程算一个输出元素，要跑 \(K\) 次循环，每次从<b>全局显存</b>读 \(A\) 的一个数和 \(B\) 的一个数：</p>
@@ -747,23 +762,17 @@ C[r*N+c]=sum;</code></pre>
 <span class="al">ANSWER</span>
 <div class="en">
 <p><b>FLOPs</b> (same for both kernels): \(W=2MNK=2\times1024^3=\mathbf{2.147\times10^{9}}\) FLOPs (2.147 GFLOP).</p>
-<div class="tw">
-<table>
-<thead><tr><th>Kernel</th><th>Input loads</th><th class="num">Input bytes</th><th class="num">Output bytes</th><th class="num">Total traffic</th><th class="num">AI</th></tr></thead>
-<tbody>
-<tr><td><b>Naive</b></td><td>\(2MNK\) words \(=2\times1024^3\)</td>
-    <td class="num">\(8MNK=\mathbf{8.590\times10^{9}}\)<br>(8 GiB)</td>
-    <td class="num">\(4MN=4.194\times10^{6}\)<br>(4 MiB)</td>
-    <td class="num">\(8.594\times10^{9}\) B</td>
-    <td class="num"><b>0.250</b> FLOP/B</td></tr>
-<tr><td><b>Tiled, \(T=16\)</b></td><td>\(\dfrac{2MNK}{T}\) words</td>
-    <td class="num">\(\dfrac{8MNK}{16}=\mathbf{5.369\times10^{8}}\)<br>(0.5 GiB)</td>
-    <td class="num">\(4.194\times10^{6}\)<br>(4 MiB)</td>
-    <td class="num">\(5.411\times10^{8}\) B</td>
-    <td class="num"><b>3.97</b> FLOP/B</td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Naive kernel:</b></p>
+<div class="ln"><span class="lb">Input:</span>each output loads \(2K\) words \(\Rightarrow 2MNK\) words \(=8MNK=8\times1024^{3}=\mathbf{8.590\times10^{9}}\) B (8 GiB)</div>
+<div class="ln"><span class="lb">Output:</span>\(4MN=4\times1024^{2}=4.194\times10^{6}\) B (4 MiB)</div>
+<div class="ln"><span class="lb">Total:</span>\(8.590\times10^{9}+4.194\times10^{6}=8.594\times10^{9}\) B</div>
+<div class="ln"><span class="lb">AI:</span>\(2.147\times10^{9}/8.594\times10^{9}=\mathbf{0.250}\) FLOP/B</div>
+<p><b>Tiled kernel, \(T=16\):</b></p>
+<div class="ln"><span class="lb">Input:</span>\(\dfrac{2MNK}{T}\) words \(=\dfrac{8MNK}{16}=\mathbf{5.369\times10^{8}}\) B (0.5 GiB)</div>
+<div class="ln"><span class="lb">Output:</span>\(4MN=4.194\times10^{6}\) B (unchanged)</div>
+<div class="ln"><span class="lb">Total:</span>\(5.369\times10^{8}+4.194\times10^{6}=5.411\times10^{8}\) B</div>
+<div class="ln"><span class="lb">AI:</span>\(2.147\times10^{9}/5.411\times10^{8}=\mathbf{3.97}\) FLOP/B</div>
+
 <p><b>Derivation.</b> Naive: each of the \(MN\) outputs loads \(2K\) words, so \(2MNK\) words \(=8MNK\) bytes. Tiled: each \(T\times T\) block loads, per stage, one \(T\times T\) tile of \(A\) and one of \(B\) \(=2T^2\) words, and there are \(K/T\) stages and \(MN/T^2\) blocks, giving \(\dfrac{MN}{T^2}\cdot\dfrac{K}{T}\cdot 2T^2=\dfrac{2MNK}{T}\) words.</p>
 <p><b>Input-load reduction factor</b> \(=\dfrac{8MNK}{8MNK/T}=T=\mathbf{16\times}\) — every value fetched from global memory is reused by the 16 threads of a tile row or column.</p>
 <p><b>AI without the output write</b> is exactly \(T/4\): \(16/4=4.00\) FLOP/B; counting the 4 MiB store gives 3.97 FLOP/B, so the store is almost negligible here.</p>
@@ -800,6 +809,14 @@ C[r*N+c]=sum;</code></pre>
 <h2 class="ph"><span class="pn">Problem 6</span> Roofline 性能分析 <span class="pm">8 分 · 14 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span>\(W\) = 这个 kernel 要做的<b>浮点运算总数</b>（FLOP）；\(B\) = 它和显存之间<b>搬运的总字节数</b>（读 + 写，单位 B）。</div>
+  <div>\(P_{\max}\) = 硬件<b>峰值算力</b>，每秒最多做几次浮点运算（FLOP/s）；\(b\) = <b>峰值带宽</b>，每秒最多搬几个字节（B/s）。</div>
+  <div><b>\(I=W/B\) = 算术强度</b>（FLOP/B）；<b>\(I^{*}\) = 拐点（ridge point）</b>，机器上“算力与带宽刚好配平”的那个强度；\(P\) = 实际能达到的速率；\(t\) = 运行时间。</div>
+  <div>单位：1 TFLOP/s \(=10^{12}\) 次/秒，1 TB/s \(=10^{12}\) 字节/秒，1 GB \(=10^{9}\) 字节，1 ms \(=10^{-3}\) 秒。</div>
+  <div><b>HBM</b> = GPU 自带的显存（片外、容量大但比片上慢）；<b>memory-bound</b> = 卡在搬数据上，<b>compute-bound</b> = 卡在算上。</div>
+</div>
 
 <h4>1. Roofline 从两条下界推出来</h4>
 <p>一个 kernel 要做 \(W\) 个 FLOPs、从显存搬 \(B\) 个字节。硬件给了两条下界：</p>
@@ -851,22 +868,16 @@ C[r*N+c]=sum;</code></pre>
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
-<div class="tw">
-<table>
-<thead><tr><th>Kernel</th><th class="num">\(I=W/B\)</th><th>Regime (vs \(I^*=9.56\))</th><th class="num">\(P=\min(P_{\max},bI)\)</th><th class="num">\(t\ge\max(W/P_{\max},B/b)\)</th></tr></thead>
-<tbody>
-<tr><td>1: 312 GB</td><td class="num">\(78/312=\mathbf{0.250}\)</td><td><b>memory-bound</b></td>
-    <td class="num">\(2.039\times0.25=\mathbf{0.510}\) TFLOP/s</td>
-    <td class="num">\(312/2039=\mathbf{153}\) ms</td></tr>
-<tr><td>2: 19.5 GB</td><td class="num">\(78/19.5=\mathbf{4.00}\)</td><td><b>memory-bound</b></td>
-    <td class="num">\(2.039\times4=\mathbf{8.16}\) TFLOP/s</td>
-    <td class="num">\(19.5/2039=\mathbf{9.56}\) ms</td></tr>
-<tr><td>3: 2.4375 GB</td><td class="num">\(78/2.4375=\mathbf{32.0}\)</td><td><b>compute-bound</b></td>
-    <td class="num">\(\mathbf{19.5}\) TFLOP/s (capped)</td>
-    <td class="num">\(78/19500=\mathbf{4.00}\) ms</td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Kernel 1</b> (\(B=312\) GB):</p>
+<div class="ln">\(I=78/312=\mathbf{0.250}\) FLOP/B \(&lt;9.56\) \(\Rightarrow\) <b>memory-bound</b></div>
+<div class="ln">\(P=bI=2.039\times0.25=\mathbf{0.510}\) TFLOP/s; \(t=B/b=312/2039=\mathbf{153}\) ms</div>
+<p><b>Kernel 2</b> (\(B=19.5\) GB):</p>
+<div class="ln">\(I=78/19.5=\mathbf{4.00}\) FLOP/B \(&lt;9.56\) \(\Rightarrow\) <b>memory-bound</b></div>
+<div class="ln">\(P=2.039\times4=\mathbf{8.16}\) TFLOP/s; \(t=19.5/2039=\mathbf{9.56}\) ms</div>
+<p><b>Kernel 3</b> (\(B=2.4375\) GB):</p>
+<div class="ln">\(I=78/2.4375=\mathbf{32.0}\) FLOP/B \(&gt;9.56\) \(\Rightarrow\) <b>compute-bound</b></div>
+<div class="ln">\(P=P_{\max}=\mathbf{19.5}\) TFLOP/s; \(t=W/P_{\max}=78/19500=\mathbf{4.00}\) ms</div>
+
 <p>Units: \(I\) in FLOP/byte comes directly from GFLOP ÷ GB. For kernels 1 and 2 the time is set by the traffic (\(B/b\)); for kernel 3 by the FLOPs (\(W/P_{\max}\)), and its \(B/b=2.4375/2039=1.20\) ms is smaller, which confirms the compute-bound classification.</p>
 </div>
 </div>
@@ -963,23 +974,15 @@ C[r*N+c]=sum;</code></pre>
 <div class="en">
 <p><b>As functions of \(L\) and \(D\)</b> (fused projection, \(F=3D\), \(b=2\) bytes):</p>
 <p style="text-align:center">\(\text{FLOPs}=2\cdot L\cdot D\cdot 3D=\mathbf{6LD^{2}}\), \(\qquad\text{bytes}=2\,(\underbrace{LD}_{X}+\underbrace{3D^{2}}_{W}+\underbrace{3LD}_{QKV})=\mathbf{8LD+6D^{2}}\)</p>
-<div class="tw">
-<table>
-<thead><tr><th>Scenario</th><th class="num">FLOPs</th><th class="num">HBM bytes</th><th class="num">AI</th><th>Regime (\(I^*=153\))</th></tr></thead>
-<tbody>
-<tr><td><b>Prefill \(L=1024\)</b></td>
-<td class="num">\(6(1024)(512)^2\)<br>\(=\mathbf{1.611\times10^{9}}\)</td>
-<td class="num">\(8(1024)(512)+6(512)^2\)<br>\(=4.194\times10^{6}+1.573\times10^{6}\)<br>\(=\mathbf{5.767\times10^{6}}\) B</td>
-<td class="num"><b>279</b> FLOP/B</td>
-<td>\(279&gt;153\) → <b>compute-bound</b></td></tr>
-<tr><td><b>One token \(L=1\)</b></td>
-<td class="num">\(6(1)(512)^2\)<br>\(=\mathbf{1.573\times10^{6}}\)</td>
-<td class="num">\(8(512)+6(512)^2\)<br>\(=4.10\times10^{3}+1.573\times10^{6}\)<br>\(=\mathbf{1.577\times10^{6}}\) B</td>
-<td class="num"><b>0.997</b> FLOP/B</td>
-<td>\(\approx1\ll153\) → <b>memory-bound</b></td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Prefill, \(L=1024\):</b></p>
+<div class="ln"><span class="lb">FLOPs:</span>\(6LD^{2}=6(1024)(512)^{2}=\mathbf{1.611\times10^{9}}\)</div>
+<div class="ln"><span class="lb">Bytes:</span>\(8LD+6D^{2}=8(1024)(512)+6(512)^{2}=4.194\times10^{6}+1.573\times10^{6}=\mathbf{5.767\times10^{6}}\) B</div>
+<div class="ln"><span class="lb">AI:</span>\(1.611\times10^{9}/5.767\times10^{6}=\mathbf{279}\) FLOP/B \(&gt;I^{*}=153\) \(\Rightarrow\) <b>compute-bound</b></div>
+<p><b>Single token, \(L=1\):</b></p>
+<div class="ln"><span class="lb">FLOPs:</span>\(6(1)(512)^{2}=\mathbf{1.573\times10^{6}}\)</div>
+<div class="ln"><span class="lb">Bytes:</span>\(8(512)+6(512)^{2}=4.10\times10^{3}+1.573\times10^{6}=\mathbf{1.577\times10^{6}}\) B</div>
+<div class="ln"><span class="lb">AI:</span>\(1.573\times10^{6}/1.577\times10^{6}=\mathbf{0.997}\) FLOP/B \(\ll 153\) \(\Rightarrow\) <b>memory-bound</b></div>
+
 <p><b>Interpretation:</b> for a single token almost every byte is weight (1.573 MB of the 1.577 MB), and each weight is used <b>exactly once</b>, so \(\text{AI}\approx 2L/b=1\) and the GPU spends nearly all its time loading weights. Prefill reads the same weights but moves only 3.7× more bytes in total while doing <b>1024× more work</b> with them, which lifts the AI to 279. That is why decoding is bandwidth-bound and why batching (a larger \(L\) or token batch) is the standard fix.</p>
 </div>
 </div>
@@ -1017,6 +1020,14 @@ C[r*N+c]=sum;</code></pre>
 <h2 class="ph"><span class="pn">Problem 8</span> TPU 脉动阵列与 GPU Tensor Core <span class="pm">10 分 · 18 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span><b>\(N\)</b> = 阵列边长，共 \(N\times N\) 个 PE（本题 2 或 16）；<b>\(K\)</b> = 内维，<b>每个输出要累加几个乘积</b>（2 或 64）；\(f\) = 时钟频率（1 GHz = 每秒 \(10^{9}\) 拍，一拍 1 ns）。</div>
+  <div><b>PE</b>（processing element）= 阵列里的一个小乘加单元；<b>MAC</b> = 一次乘加（multiply-accumulate），<b>算 2 FLOPs</b>；<b>psum</b> = partial sum，部分和。</div>
+  <div>\(i\) = PE 的行号，\(j\) = PE 的列号，\(k\) = 第几个乘积项（都从 0 数起）；\(a_{ik}\) = \(A\) 的第 \(i\) 行第 \(k\) 列，\(b_{kj}\) = \(B\) 的第 \(k\) 行第 \(j\) 列；\(C_{ij}\) = 第 \((i,j)\) 个输出。</div>
+  <div>\(T\) = 一块 tile 要跑的总拍数；<b>\(\eta\)（eta）= 利用率</b> = 有用 MAC 数 ÷（PE 数 × 拍数）；\(P_{\text{peak}}\) = 全部 PE 满载时的速率，\(P_{\text{avg}}\) = 算完一块 tile 的平均速率；\(b_{\text{elem}}\) = 每个操作数的字节数（BF16 = 2 B）。</div>
+  <div><b>skew（斜移）</b> = 让每行每列的数据依次晚一拍进场，好让它们正好在各自的 PE 相遇；<b>fill / drain</b> = 波前进场、排空时部分 PE 的空转。</div>
+</div>
 
 <h4>1. 脉动阵列是什么</h4>
 <ul>
@@ -1080,6 +1091,7 @@ C[r*N+c]=sum;</code></pre>
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
+<p>（本题就是要你<b>画出这张逐拍表</b>，所以表格是答案本身。）</p>
 <div class="tw">
 <table>
 <thead><tr><th class="num">Cycle</th><th>PE(0,0)</th><th>PE(0,1)</th><th>PE(1,0)</th><th>PE(1,1)</th><th class="num">Active MACs</th></tr></thead>
@@ -1101,18 +1113,13 @@ C[r*N+c]=sum;</code></pre>
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
-<div class="tw">
-<table>
-<thead><tr><th>Quantity</th><th>Formula and substitution</th><th class="num">Result</th></tr></thead>
-<tbody>
-<tr><td>Wavefront duration</td><td>\(T=K+2N-2=64+32-2=94\) cycles at 1 ns/cycle</td><td class="num"><b>94 cycles = 94 ns</b></td></tr>
-<tr><td>Utilization</td><td>\(\eta=K/(K+2N-2)=64/94\)</td><td class="num"><b>0.681 = 68.1%</b></td></tr>
-<tr><td>Peak throughput</td><td>\(P_{\text{peak}}=2N^{2}f=2(256)(10^{9})\)</td><td class="num"><b>512 GFLOP/s</b></td></tr>
-<tr><td>Average over one tile</td><td>\(P_{\text{avg}}=\eta P_{\text{peak}}=0.681\times512\)<br>(check: \(2N^{2}K/T=32{,}768\ \text{FLOPs}/94\ \text{ns}\))</td><td class="num"><b>349 GFLOP/s</b></td></tr>
-<tr><td>Ideal operand feed</td><td>\(2N\) streams \(\times\,2\) B (BF16) \(\times\,10^{9}\) cycles/s \(=32\times2\times10^{9}\)</td><td class="num"><b>64 GB/s</b></td></tr>
-</tbody>
-</table>
-</div>
+<div class="ln"><span class="lb">Duration:</span>\(T=K+2N-2=64+32-2=\mathbf{94}\) cycles \(=94\times1\ \text{ns}=\mathbf{94}\) ns</div>
+<div class="ln"><span class="lb">Utilization:</span>\(\eta=\dfrac{K}{K+2N-2}=\dfrac{64}{94}=\mathbf{0.681=68.1\%}\)</div>
+<div class="ln"><span class="lb">Peak:</span>\(P_{\text{peak}}=2N^{2}f=2(16)^{2}(10^{9})=\mathbf{512}\) GFLOP/s</div>
+<div class="ln"><span class="lb">Average:</span>\(P_{\text{avg}}=\eta P_{\text{peak}}=0.681\times512=\mathbf{349}\) GFLOP/s</div>
+<div class="ln" style="margin-left:22px">check: \(2N^{2}K/T=2(256)(64)/94\ \text{ns}=32{,}768\ \text{FLOPs}/94\ \text{ns}=349\) GFLOP/s</div>
+<div class="ln"><span class="lb">Feed bandwidth:</span>\(2N\cdot b_{\text{elem}}\cdot f=32\times2\ \text{B}\times10^{9}=\mathbf{64}\) GB/s</div>
+
 <p>The tile performs \(N^{2}K=16{,}384\) useful MACs \(=32{,}768\) FLOPs. Utilization is much better than in (a) because \(K=64\) is four times the array side, so the \(2N-2=30\) fill/drain cycles are amortized over a long stream.</p>
 </div>
 </div>
@@ -1132,6 +1139,13 @@ C[r*N+c]=sum;</code></pre>
 <h2 class="ph"><span class="pn">Problem 9</span> 端到端性能：Amdahl 定律 + Roofline <span class="pm">12 分 · 24 分钟</span></h2>
 
 <h3 class="sh">知识精讲</h3>
+
+<div class="sym">
+  <div><span class="st">这道题的符号</span><b>\(f_s\)</b> = 串行部分（serial fraction）<b>占参考总时间的比例</b>，这部分加速不了；<b>\(p\)</b> = 可加速部分的比例，\(p=1-f_s\)。</div>
+  <div><b>\(s\)</b> = 被加速的那一段<b>自己</b>快了几倍；<b>\(S\)</b> = <b>整个程序</b>的加速比；\(S_{\max}\) = \(s\to\infty\)（那段快到 0 秒）时的上限；\(T\) = 参考机器上的总运行时间（100 ms）。</div>
+  <div>Roofline 部分的字母同第 6 题：\(W\) 浮点运算数、\(B\) 搬运字节数、\(P_{\max}\) 峰值算力、\(b\) 峰值带宽、\(I=W/B\) 算术强度、\(I^{*}=P_{\max}/b\) 拐点。</div>
+  <div>本题取值：\(W=160\) GFLOP，\(B=40\) GB（基线）或 8 GB（分块），\(P_{\max}=20\) TFLOP/s，\(b=1\) TB/s。</div>
+</div>
 
 <h4>1. Amdahl 定律</h4>
 <p>固定问题规模时，程序里只有一部分能被加速，剩下的串行部分一点不变：</p>
@@ -1180,15 +1194,13 @@ C[r*N+c]=sum;</code></pre>
 <span class="al">ANSWER</span>
 <div class="en">
 <p><b>Ridge point:</b> \(I^{*}=\dfrac{P_{\max}}{b}=\dfrac{20\ \text{TFLOP/s}}{1\ \text{TB/s}}=\mathbf{20\ \text{FLOP/byte}}\).</p>
-<div class="tw">
-<table>
-<thead><tr><th>Kernel</th><th class="num">\(I=W/B\)</th><th class="num">\(P=\min(P_{\max},bI)\)</th><th>Regime</th><th class="num">Ideal GEMM time</th></tr></thead>
-<tbody>
-<tr><td><b>Baseline</b> (40 GB)</td><td class="num">\(160/40=\mathbf{4.00}\)</td><td class="num">\(1\times4=\mathbf{4.00}\) TFLOP/s</td><td><b>memory-bound</b> (\(4&lt;20\))</td><td class="num">\(40/1000=\mathbf{40}\) ms</td></tr>
-<tr><td><b>Tiled</b> (8 GB)</td><td class="num">\(160/8=\mathbf{20.0}\)</td><td class="num">\(\mathbf{20.0}\) TFLOP/s</td><td><b>exactly at the ridge</b></td><td class="num">\(160/20000=\mathbf{8.0}\) ms</td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Baseline kernel</b> (40 GB):</p>
+<div class="ln">\(I=W/B=160/40=\mathbf{4.00}\) FLOP/B \(&lt;20\) \(\Rightarrow\) <b>memory-bound</b></div>
+<div class="ln">\(P=bI=1\times4=\mathbf{4.00}\) TFLOP/s; \(t=B/b=40\ \text{GB}/1\ \text{TB/s}=\mathbf{40}\) ms</div>
+<p><b>Tiled kernel</b> (8 GB):</p>
+<div class="ln">\(I=160/8=\mathbf{20.0}\) FLOP/B \(=I^{*}\) \(\Rightarrow\) <b>exactly at the ridge</b></div>
+<div class="ln">\(P=\mathbf{20.0}\) TFLOP/s; \(t=W/P_{\max}=160/20000=\mathbf{8.0}\) ms</div>
+
 <p><b>The tiled kernel sits exactly at the ridge point</b>: \(\dfrac{W}{P_{\max}}=\dfrac{160\ \text{GFLOP}}{20\ \text{TFLOP/s}}=8\) ms and \(\dfrac{B}{b}=\dfrac{8\ \text{GB}}{1\ \text{TB/s}}=8\) ms are equal, so compute and memory are saturated at the same time.</p>
 </div>
 </div>
@@ -1197,15 +1209,11 @@ C[r*N+c]=sum;</code></pre>
 <div class="ans">
 <span class="al">ANSWER</span>
 <div class="en">
-<div class="tw">
-<table>
-<thead><tr><th>Kernel</th><th class="num">GEMM-only speedup \(s=80/t\)</th><th class="num">Total runtime</th><th class="num">Application speedup</th></tr></thead>
-<tbody>
-<tr><td>Baseline</td><td class="num">\(80/40=\mathbf{2.00\times}\)</td><td class="num">\(20+40=60\) ms</td><td class="num">\(100/60=\mathbf{1.67\times}\)</td></tr>
-<tr><td>Tiled</td><td class="num">\(80/8=\mathbf{10.0\times}\)</td><td class="num">\(20+8=28\) ms</td><td class="num">\(100/28=\mathbf{3.57\times}\)</td></tr>
-</tbody>
-</table>
-</div>
+<p><b>Baseline:</b></p>
+<div class="ln">GEMM speedup \(s=80/40=\mathbf{2.00\times}\); total \(=20+40=60\) ms; application \(=100/60=\mathbf{1.67\times}\)</div>
+<p><b>Tiled:</b></p>
+<div class="ln">GEMM speedup \(s=80/8=\mathbf{10.0\times}\); total \(=20+8=28\) ms; application \(=100/28=\mathbf{3.57\times}\)</div>
+
 <p>(Check with Amdahl: \(S=1/(0.2+0.8/10)=1/0.28=3.57\) ✓. Making the GEMM 10× faster only gives 3.57× overall, because the 20 ms serial part is now 71% of the runtime.)</p>
 <p><b>Can the tiled version reach 4×? No.</b> It reaches 3.57×. \(4\times\) needs a total of \(100/4=25\) ms, so the GEMM must run in \(25-20=\mathbf{5}\) ms, i.e. it must be \(s=80/5=16\times\) faster than on the CPU. The target \(4\times\) is below Amdahl's ceiling \(S_{\max}=5\times\), so it is not impossible in principle — it only needs a stronger accelerator.</p>
 <p><b>Minimum hardware for 5 ms with 8 GB of traffic:</b> the ideal time is \(t=\max\left(\dfrac{W}{P_{\max}},\dfrac{B}{b}\right)\le 5\) ms, so <b>both</b> terms must be \(\le 5\) ms:</p>
