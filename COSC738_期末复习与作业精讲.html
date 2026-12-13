@@ -78,6 +78,25 @@ code{font-family:var(--mono); font-size:.9em; background:#eef1f6; padding:1px 5p
 .note{background:var(--amber-bg); border-left:4px solid #e3a008; border-radius:0 8px 8px 0; padding:9px 14px; margin:12px 0; font-size:14.3px}
 .note .nt{font-weight:700; color:var(--amber); margin-right:4px}
 
+/* ---------- 函数卡片：签名 + 每个参数 + PPT 例子 ---------- */
+.api{border:1px solid #d7deeb; border-radius:9px; margin:12px 0; background:#fbfcfe; overflow:hidden}
+.api .sig{
+  background:#eaf0fd; border-bottom:1px solid #d7deeb; padding:8px 13px;
+  font-family:var(--mono); font-size:13.1px; color:#17305e; line-height:1.6; overflow-wrap:anywhere;
+}
+.api .sig b{background:#ffe9a8; padding:0 2px; border-radius:2px}
+.api .bd{padding:8px 13px 10px}
+.api .use{font-size:14px; margin:0 0 6px}
+.api .pl{font-size:13.6px; line-height:1.72; margin:3px 0; padding-left:15px; text-indent:-15px}
+.api .pl > code:first-child{color:#8a3b00; background:#fdf0e3}
+.ex{margin:9px 0 2px}
+.ex .exl{
+  display:inline-block; background:#dfe7f5; color:#33507e; font-size:11px; font-weight:700;
+  letter-spacing:.06em; padding:2px 7px; border-radius:4px;
+}
+.ex pre{margin:5px 0 0}
+.ex .cap{font-size:13px; color:var(--muted); margin:4px 0 0}
+
 /* ---------- 题目 / 答案 ---------- */
 .q{border-left:4px solid #9aa6b8; background:#f3f5f8; border-radius:0 8px 8px 0; padding:9px 14px; margin:18px 0 10px; font-size:14.3px}
 .q .ql{font-weight:700; color:#48536a; margin-right:6px}
@@ -173,18 +192,89 @@ figcaption{font-size:13px; color:var(--muted); margin-top:5px}
   <li>代价：多个线程同时写同一个变量会出错（数据竞争）。</li>
 </ul>
 
-<h4>2. 本题要会写的几个子句</h4>
-<div class="tw">
-<table class="kv"><thead><tr><th>写法</th><th>作用（一句话）</th></tr></thead>
-<tbody>
-<tr><td><code>#pragma omp parallel</code></td><td>创建一组线程，一起执行后面这一块代码。</td></tr>
-<tr><td><b><code>#pragma omp parallel for</code></b></td><td>后面必须紧跟一个 <code>for</code> 循环，把<b>循环的迭代分给各个线程</b>。</td></tr>
-<tr><td><b><code>collapse(2)</code></b></td><td>把紧挨着的 2 层循环合并成一个 \(M\times N\) 次的迭代空间，再整体分给线程（两层 <code>for</code> 之间不能有别的语句）。</td></tr>
-<tr><td><b><code>reduction(+:sum)</code></b></td><td>给每个线程一份<b>私有的 <code>sum</code>（初值 0）</b>各自累加，循环结束时把所有副本加起来写回原变量。可用的操作符：<code>+ * - &amp; | ^ &amp;&amp; ||</code>。</td></tr>
-<tr><td><code>#pragma omp critical</code></td><td>同一时刻<b>只允许一个线程</b>执行这一块，用来保护共享变量的更新（比 reduction 慢）。</td></tr>
-<tr><td><b><code>schedule(type, chunk)</code></b></td><td>决定迭代怎么分给线程，见下面第 4 点。</td></tr>
-</tbody>
-</table>
+<h4>2. 本题要会写的几个子句：每个参数是什么意思</h4>
+<p>下面每张卡片上面一行是<b>写法</b>（黄色的是你要填的参数），中间是参数的意思，最后是课件上的原例子。</p>
+
+<div class="api">
+  <div class="sig"># pragma omp parallel num_threads(<b>thread_count</b>)</div>
+  <div class="bd">
+    <div class="use">最基本的并行指令：<b>开一组线程，让它们每人把后面这一块代码跑一遍</b>。块结束时自动汇合，又回到一个线程。</div>
+    <div class="pl"><code>thread_count</code> — 想开几个线程。<code>num_threads(...)</code> 是<b>可选</b>的，不写就由运行时系统决定（也可以用环境变量 <code>OMP_NUM_THREADS</code>）。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code># pragma omp parallel num_threads(thread_count)
+Hello();          <span class="c">// thread_count 个线程各执行一次 Hello()</span></code></pre></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig"># pragma omp parallel for</div>
+  <div class="bd">
+    <div class="use">没有参数。后面<b>必须紧跟一个 <code>for</code> 循环</b>，系统把<b>循环的迭代分给各个线程</b>；循环变量自动变成每个线程私有。</div>
+    <div class="pl">能并行的 <code>for</code> 必须是<b>进入循环前就能算出总次数</b>的标准形式：循环变量是整数或指针，<code>start</code>/<code>end</code>/<code>incr</code> 在循环中不变，循环体里不能 <code>break</code>。</div>
+    <div class="pl"><b>编译器不检查迭代之间有没有依赖</b>。像 <code>fibo[i]=fibo[i-1]+fibo[i-2]</code> 这种后一次要用前一次的结果，加了 pragma 结果就是错的。</div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">reduction(<b>operator</b> : <b>variable list</b>)</div>
+  <div class="bd">
+    <div class="use">加在 <code>parallel</code> 或 <code>parallel for</code> 后面：给每个线程一份<b>私有副本各自累加，循环结束时把所有副本合并</b>写回原来那个变量。</div>
+    <div class="pl"><code>operator</code> — 用什么运算合并，只能是 <code>+ * - &amp; | ^ &amp;&amp; ||</code> 之一。私有副本的初值由它决定（<code>+</code> 给 0，<code>*</code> 给 1）。</div>
+    <div class="pl"><code>variable list</code> — 要归约的变量名，多个用逗号隔开，例如 <code>reduction(+: sum, count)</code>。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>global_result = 0.0;
+# pragma omp parallel num_threads(thread_count) \
+      <b>reduction(+: global_result)</b>
+global_result += Local_trap(a, b, n);</code></pre>
+    <div class="cap">梯形积分：每个线程算自己那一段的面积，最后所有 <code>global_result</code> 副本加在一起。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">private(<b>variable list</b>) &nbsp;/&nbsp; shared(<b>variable list</b>)</div>
+  <div class="bd">
+    <div class="use">手动指定变量的作用域，<b>推翻默认规则</b>（默认见下面第 3 点）。</div>
+    <div class="pl"><code>variable list</code> — 变量名列表。<code>private</code> = 每个线程一份、<b>进入时没有初值</b>；<code>shared</code> = 所有线程共用同一个地址。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>double sum = 0.0;
+# pragma omp parallel for num_threads(thread_count) \
+      reduction(+:sum) <b>private(factor)</b>
+for (k = 0; k &lt; n; k++) {
+  if (k % 2 == 0) factor = 1.0; else factor = -1.0;
+  sum += factor/(2*k+1);
+}</code></pre>
+    <div class="cap">算 π：<code>factor</code> 在并行块外声明，默认是共享的，线程之间会互相改乱；写成 <code>private(factor)</code> 后每个线程一份就对了。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">collapse(<b>n</b>)</div>
+  <div class="bd">
+    <div class="use">把紧挨着的 <b>n</b> 层循环<b>合并成一个大迭代空间</b>，再整体分给线程。</div>
+    <div class="pl"><code>n</code> — 从这一层往里数、要合并几层。<code>collapse(2)</code> 把 \(M\) 次外循环和 \(N\) 次内循环变成 \(M\times N\) 次迭代，<b>两层 <code>for</code> 之间不能有别的语句</b>。</div>
+    <div class="pl">好处是并行度更大：只并行外层时只有 \(M\) 个任务，线程多于 \(M\) 就有人闲着。</div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">schedule(<b>type</b>, <b>chunksize</b>)</div>
+  <div class="bd">
+    <div class="use">决定<b>哪些迭代分给哪个线程</b>。</div>
+    <div class="pl"><code>type</code> — <code>static</code>：<b>循环开始前</b>就把迭代分完；<code>dynamic</code>/<code>guided</code>：<b>运行中</b>谁做完谁再来领（<code>guided</code> 的块越领越小）；<code>auto</code> 交给编译器；<code>runtime</code> 由环境变量决定。</div>
+    <div class="pl"><code>chunksize</code> — 一块有几次迭代，正整数；可以省略。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>schedule(static, 2)   <span class="c">// 12 次迭代、3 个线程</span>
+Thread 0: 0,1,6,7
+Thread 1: 2,3,8,9
+Thread 2: 4,5,10,11</code></pre>
+    <div class="cap">每块 2 次迭代，<b>轮流（round-robin）</b>发给 3 个线程，发完一轮再发下一轮。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig"># pragma omp critical</div>
+  <div class="bd">
+    <div class="use">没有参数。<b>同一时刻只允许一个线程</b>执行后面这一块，用来保护对共享变量的更新。</div>
+    <div class="pl">能解决竞争，但线程要排队，<b>比 <code>reduction</code> 慢</b>；<code>reduction</code> 是先各自私有累加、最后只合并一次。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code># pragma omp critical
+global_result += my_result;</code></pre></div>
+  </div>
 </div>
 
 <h4>3. 变量作用域规则 → 数据竞争从哪来</h4>
@@ -196,9 +286,8 @@ figcaption{font-size:13px; color:var(--muted); margin-top:5px}
 
 <h4>4. 循环调度：谁拿到哪些迭代</h4>
 <ul>
-  <li><b>默认是块调度（block）</b>：\(n\) 次迭代 \(t\) 个线程，前 \(n/t\) 次给线程 0，接下来 \(n/t\) 次给线程 1 ……每个线程拿<b>一整段连续迭代</b>。</li>
-  <li><b><code>schedule(static, chunk)</code></b>：先切成每块 <code>chunk</code> 次迭代，再<b>轮流（round-robin）</b>发给各线程；分配在循环开始前就定好。例：12 次迭代、3 个线程、<code>chunk=2</code> → 线程 0 拿 0,1,6,7；线程 1 拿 2,3,8,9；线程 2 拿 4,5,10,11。</li>
-  <li><code>dynamic</code>/<code>guided</code>：运行中谁先做完谁再来领一块（<code>guided</code> 的块会越领越小）。</li>
+  <li><b>不写 <code>schedule</code> 时默认是块调度（block）</b>：\(n\) 次迭代 \(t\) 个线程，前 \(n/t\) 次给线程 0，接下来 \(n/t\) 次给线程 1 ……每个线程拿<b>一整段连续迭代</b>。</li>
+  <li><code>schedule(static, chunk)</code> 则是切成小块<b>轮流发</b>（上面卡片里的例子）。</li>
   <li><b>每次迭代耗时不一样时，块调度会让某个线程特别慢；块越小越均衡</b>，这就是本题 (c) 的考点。</li>
 </ul>
 
@@ -257,6 +346,7 @@ for (int i=0; i&lt;M; ++i)
     C[i*N+j]=sum;
   }</code></pre>
 <p><b>Type of parallelism:</b> <b>output-level (data) parallelism</b>. The \(M\times N\) independent output elements are split over the threads; each thread computes complete dot products for its own elements.</p>
+<div class="note"><span class="nt">也可以</span>只写 <code>#pragma omp parallel for</code> 并行最外层的 <code>i</code> 循环，同样没有竞争、同样是输出级并行，只是并行度从 \(M\times N\) 降到 \(M\)。<code>collapse(2)</code> 的作用就是把并行度补回来。</div>
 <p><b>Why no reduction is needed:</b> <code>sum</code> is now declared <b>inside</b> the loop body, so every thread has its own private copy, and the <code>k</code> loop runs <b>serially inside one thread</b>. Each thread also writes to a different <code>C[i*N+j]</code>. No variable is shared between threads, so there is nothing to combine.</p>
 </div>
 </div>
@@ -332,25 +422,113 @@ C[i*N+j]=sum;</code></pre>
 </ul>
 <div class="note"><span class="nt">对比</span>OpenMP：一个进程里的多个线程，共享内存，靠 pragma；MPI：多个进程，各自的内存，靠收发消息。</div>
 
-<h4>2. 本题要会写的 MPI 函数</h4>
-<div class="tw">
-<table class="kv">
-<thead><tr><th>函数（参数顺序要背）</th><th>作用</th></tr></thead>
-<tbody>
-<tr><td><code>MPI_Init(&amp;argc,&amp;argv)</code> / <code>MPI_Finalize()</code></td><td>初始化 / 结束。</td></tr>
-<tr><td><code>MPI_Comm_size(comm,&amp;p)</code> / <code>MPI_Comm_rank(comm,&amp;rank)</code></td><td>取进程总数 / 取自己的编号。</td></tr>
-<tr><td><b><code>MPI_Send(buf, count, datatype, dest, tag, comm)</code></b></td><td>把 <code>buf</code> 里的 <code>count</code> 个数据发给 <code>dest</code>。</td></tr>
-<tr><td><b><code>MPI_Recv(buf, count, datatype, src, tag, comm, status)</code></b></td><td>从 <code>src</code> 收。不关心来源信息就传 <code>MPI_STATUS_IGNORE</code>。</td></tr>
-<tr><td><b><code>MPI_Reduce(sendbuf, recvbuf, count, datatype, op, root, comm)</code></b></td><td><b>逐元素</b>把所有进程的 <code>sendbuf</code> 用 <code>op</code> 合并，结果只放在 <code>root</code> 的 <code>recvbuf</code>。</td></tr>
-<tr><td><code>MPI_Gather(sendbuf, sendcount, sendtype, recvbuf, recvcount, recvtype, root, comm)</code></td><td><b>拼接</b>：把各进程的数据首尾相接地收到 root（不做任何运算）。</td></tr>
-<tr><td><code>MPI_Bcast(buf, count, datatype, source, comm)</code></td><td>把 root 的数据复制给所有进程。</td></tr>
-</tbody>
-</table>
+<h4>2. 本题要会写的 MPI 函数：每个参数是什么意思</h4>
+<p>所有 MPI 函数的参数顺序都要背。下面卡片上面一行是<b>写法</b>（黄色的是你要填的参数），中间逐个解释参数，最后是课件上的原例子。</p>
+
+<div class="api">
+  <div class="sig">MPI_Init(&amp;argc, &amp;argv); &nbsp; MPI_Comm_size(<b>comm</b>, &amp;<b>size</b>); &nbsp; MPI_Comm_rank(<b>comm</b>, &amp;<b>rank</b>); &nbsp; MPI_Finalize();</div>
+  <div class="bd">
+    <div class="use">每个 MPI 程序的开头四件事：启动 MPI、问清楚<b>一共几个进程</b>、<b>我是第几个</b>、最后关闭 MPI。</div>
+    <div class="pl"><code>comm</code> — 通信域，填 <code>MPI_COMM_WORLD</code>（包含所有进程）。</div>
+    <div class="pl"><code>&amp;size</code> — <b>传地址</b>（前面加 <code>&amp;</code>），函数把进程总数写进这个变量。</div>
+    <div class="pl"><code>&amp;rank</code> — 同样传地址，函数把<b>我自己的编号</b>写进去，范围 \(0\dots p-1\)。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>#include "mpi.h"
+int main(int argc, char *argv[]) {
+  int nproc, rank;
+  MPI_Init(&amp;argc, &amp;argv);                      <span class="c">/* 初始化 */</span>
+  MPI_Comm_size(MPI_COMM_WORLD, &amp;nproc);       <span class="c">/* 几个进程 */</span>
+  MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);        <span class="c">/* 我是几号 */</span>
+  printf("Hello World from process %d\n", rank);
+  MPI_Finalize();                              <span class="c">/* 结束 */</span>
+  return 0;
+}</code></pre>
+    <div class="cap"><code>mpicc -o mpi_hello mpi_hello.c</code> 编译，<code>mpiexec -n 4 ./mpi_hello</code> 用 4 个进程运行，打印 4 行。</div></div>
+  </div>
 </div>
-<ul>
-  <li>常用归约操作符：<b><code>MPI_SUM</code></b>、<code>MPI_PROD</code>、<code>MPI_MAX</code>、<code>MPI_MIN</code>；常用数据类型 <b><code>MPI_DOUBLE</code></b>、<code>MPI_INT</code>、<code>MPI_CHAR</code>。</li>
-  <li><b>集合通信（Reduce/Gather/Bcast）必须由通信域里的所有进程调用，而且没有 tag</b>，靠调用顺序匹配；点对点（Send/Recv）才用 tag。拿 <code>MPI_Recv</code> 去接 <code>MPI_Reduce</code> 程序会卡死。</li>
-</ul>
+
+<div class="api">
+  <div class="sig">MPI_Send(<b>buf</b>, <b>count</b>, <b>datatype</b>, <b>dest</b>, <b>tag</b>, <b>comm</b>)</div>
+  <div class="bd">
+    <div class="use"><b>点对点发送</b>：我把一段数据发给某一个进程。只有发送方调用它。</div>
+    <div class="pl"><code>buf</code> — 要发的数据在哪，写数组名或 <code>&amp;变量</code>。</div>
+    <div class="pl"><code>count</code> — 发<b>几个元素</b>（不是几个字节）。</div>
+    <div class="pl"><code>datatype</code> — 元素类型，用 MPI 自己的常量：<b><code>MPI_DOUBLE</code></b>、<code>MPI_INT</code>、<code>MPI_CHAR</code>、<code>MPI_FLOAT</code>……</div>
+    <div class="pl"><code>dest</code> — 收方的 <b>rank</b>（一个整数）。</div>
+    <div class="pl"><code>tag</code> — 自己编的一个整数标签，用来区分不同用途的消息；<b>收方必须用同一个 tag 才能接上</b>。随便写 0 也行。</div>
+    <div class="pl"><code>comm</code> — 通信域，填 <code>MPI_COMM_WORLD</code>。</div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">MPI_Recv(<b>buf</b>, <b>count</b>, <b>datatype</b>, <b>source</b>, <b>tag</b>, <b>comm</b>, <b>status</b>)</div>
+  <div class="bd">
+    <div class="use"><b>点对点接收</b>：比 Send 多了最后一个参数。只有接收方调用它。</div>
+    <div class="pl"><code>buf</code> — 收到的数据<b>放到哪</b>（这是输出参数，要先有一块够大的空间）。</div>
+    <div class="pl"><code>count</code> — 这块空间<b>最多能放几个</b>元素；可以比实际收到的多。</div>
+    <div class="pl"><code>source</code> — 发方的 rank；不挑发方就写 <code>MPI_ANY_SOURCE</code>。</div>
+    <div class="pl"><code>tag</code> — 要和发方的 tag 一致；不挑就写 <code>MPI_ANY_TAG</code>。</div>
+    <div class="pl"><code>status</code> — 输出参数，是个结构体，里面有 <code>MPI_SOURCE</code>（真正是谁发的）、<code>MPI_TAG</code>、<code>MPI_ERROR</code>。<b>不关心就直接传 <code>MPI_STATUS_IGNORE</code></b>。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>if (my_rank != 0) {
+  sprintf(greeting, "Greetings from process %d of %d!", my_rank, comm_sz);
+  MPI_Send(greeting, strlen(greeting)+1, MPI_CHAR, <b>0</b>, 0, MPI_COMM_WORLD);
+} else {
+  printf("Greetings from process %d of %d!\n", my_rank, comm_sz);
+  for (int q = 1; q &lt; comm_sz; q++) {          <span class="c">/* 0 号逐个收 */</span>
+    MPI_Recv(greeting, MAX_STRING, MPI_CHAR, <b>q</b>, 0,
+             MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    printf("%s\n", greeting);
+  }
+}</code></pre>
+    <div class="cap">注意这段<b>要用 <code>if (my_rank != 0)</code> 分两条路</b>：非 0 号发，0 号在循环里<b>一个一个收 \(p-1\) 次</b>——这正是本题 (c) 要你和 <code>MPI_Reduce</code> 比较的「串行接收」。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">MPI_Reduce(<b>sendbuf</b>, <b>recvbuf</b>, <b>count</b>, <b>datatype</b>, <b>op</b>, <b>root</b>, <b>comm</b>)</div>
+  <div class="bd">
+    <div class="use"><b>集合通信</b>：把所有进程的 <code>sendbuf</code> <b>逐元素</b>用 <code>op</code> 合并成一个结果，只写到 <code>root</code> 的 <code>recvbuf</code>。</div>
+    <div class="pl"><code>sendbuf</code> — 我这份数据在哪（输入）。</div>
+    <div class="pl"><code>recvbuf</code> — 结果放哪（输出）。<b>只有 root 上的内容有意义</b>，但<b>所有进程都必须传一个合法的参数</b>。</div>
+    <div class="pl"><code>count</code> — 每个进程送<b>几个元素</b>。合并是一一对应做的：第 0 个和第 0 个合、第 1 个和第 1 个合……</div>
+    <div class="pl"><code>datatype</code> — 元素类型，如 <code>MPI_DOUBLE</code>。</div>
+    <div class="pl"><code>op</code> — 用什么运算合并：<b><code>MPI_SUM</code></b>、<code>MPI_PROD</code>、<code>MPI_MAX</code>、<code>MPI_MIN</code>、<code>MPI_LAND</code>/<code>MPI_BAND</code>（逻辑/按位与）、<code>MPI_LOR</code>/<code>MPI_BOR</code>、<code>MPI_MAXLOC</code>/<code>MPI_MINLOC</code>（最大值及其位置）。</div>
+    <div class="pl"><code>root</code> — 结果收在哪个 rank 上，通常是 0。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>local_int = Trap(local_a, local_b, local_n, h);   <span class="c">/* 各算各的一段 */</span>
+MPI_Reduce(&amp;local_int, &amp;total_int, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+if (my_rank == 0) printf("the integral = %.15e\n", total_int);</code></pre>
+    <div class="cap">梯形积分：<b>不用再写 for 循环逐个收</b>，一句话就把所有进程的结果加到 0 号。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">MPI_Gather(<b>sendbuf</b>, <b>sendcount</b>, <b>sendtype</b>, <b>recvbuf</b>, <b>recvcount</b>, <b>recvtype</b>, <b>root</b>, <b>comm</b>)</div>
+  <div class="bd">
+    <div class="use"><b>拼接</b>（不做任何运算）：把各进程的小块按 rank 顺序<b>首尾相接</b>放进 root 的大数组。</div>
+    <div class="pl"><code>sendcount</code> — <b>我一个人</b>送几个元素。</div>
+    <div class="pl"><code>recvcount</code> — <b>从每个进程</b>收几个元素（不是总数！通常和 <code>sendcount</code> 一样）。</div>
+    <div class="pl"><code>recvbuf</code> — 只有 root 需要真的开一块 \(p\times\)<code>recvcount</code> 的空间。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>if (my_rank == 0) {
+  vec = malloc(n*sizeof(double));
+  MPI_Gather(local_vec, local_n, MPI_DOUBLE, vec, local_n, MPI_DOUBLE, 0, comm);
+  for (i = 0; i &lt; n; i++) printf("%f ", vec[i]);
+} else {
+  MPI_Gather(local_vec, local_n, MPI_DOUBLE, vec, local_n, MPI_DOUBLE, 0, comm);
+}</code></pre>
+    <div class="cap">把分散在各进程的向量片段拼成一整条再打印。<b>两条分支都调用了 <code>MPI_Gather</code></b>——集合通信必须人人都叫。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">MPI_Bcast(<b>buf</b>, <b>count</b>, <b>datatype</b>, <b>source</b>, <b>comm</b>) &nbsp;/&nbsp; MPI_Scatter(<b>sendbuf</b>, <b>sendcount</b>, <b>sendtype</b>, <b>recvbuf</b>, <b>recvcount</b>, <b>recvtype</b>, <b>source</b>, <b>comm</b>)</div>
+  <div class="bd">
+    <div class="use">两个「从 root 往外发」的集合通信，是 Gather 的反方向。</div>
+    <div class="pl"><code>MPI_Bcast</code> — <b>广播</b>：把 <code>source</code> 的那份数据<b>原样复制</b>给所有进程，人人拿到的一样。<code>buf</code> 在 root 上是输入、在别人身上是输出。</div>
+    <div class="pl"><code>MPI_Scatter</code> — <b>分发</b>：把 <code>source</code> 的大数组<b>切成 \(p\) 段</b>，第 \(r\) 段给 rank \(r\)，人人拿到的不一样。</div>
+    <div class="pl"><code>source</code> — 发出数据的那个 rank，<b>所有进程必须填同一个值</b>。</div>
+  </div>
+</div>
+
+<div class="note"><span class="nt">必记</span><b>集合通信（Reduce / Gather / Bcast / Scatter）必须由通信域里的所有进程调用，而且没有 tag</b>，靠<b>调用的先后顺序</b>匹配；只有点对点（Send/Recv）才用 tag 和 status。拿 <code>MPI_Recv</code> 去接别人的 <code>MPI_Reduce</code>，程序会卡死或崩溃。</div>
 
 <h4>3. 按内维 \(K\) 切分 = 外积求和</h4>
 <p>把 \(A\) 按列切、\(B\) 按行切，矩阵乘法可以写成 \(K\) 个<b>外积</b>之和：</p>
@@ -487,18 +665,66 @@ MPI_Reduce(<b>local</b>, C, <b>4</b>, MPI_DOUBLE, MPI_SUM, <b>0</b>, MPI_COMM_WO
   </div>
 </div>
 
-<h4>3. 网格尺寸与边界检查</h4>
+<h4>3. CUDA 的写法：每个参数是什么意思</h4>
+
+<div class="api">
+  <div class="sig">__global__ void <b>kernel_name</b>(<b>参数表</b>) { ... }</div>
+  <div class="bd">
+    <div class="use"><code>__global__</code> 是个<b>函数前缀</b>，表示这个函数<b>由 host（CPU）调用、在 device（GPU）上执行</b>，返回类型必须是 <code>void</code>。</div>
+    <div class="pl"><code>参数表</code> — 和普通 C 函数一样，但<b>指针必须是显存上的地址</b>（<code>cudaMalloc</code> 得到的 <code>d_A</code> 这种），不能直接传主机数组。</div>
+    <div class="pl">另外两个前缀：<code>__device__</code> = GPU 调用、GPU 执行；<code>__host__</code> = CPU 调用、CPU 执行（不写就是它）。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>__global__ void scale(float* a, uint64_t n)
+{
+  uint64_t id = global_id();      <span class="c">// 算出自己的全局编号</span>
+  <b>if (id &lt; n)</b> a[id] *= 2.0f;      <span class="c">// 边界检查，多出来的线程不干活</span>
+}
+scale&lt;&lt;&lt;dim3(2,2), dim3(3,2)&gt;&gt;&gt;(a, 20);</code></pre>
+    <div class="cap">一共发射 \(2\times2\times3\times2=24\) 个线程，编号 0–19 的更新数组，20–23 被 <code>if</code> 挡掉——<b>和本题要你算的「masked out」是同一回事</b>。</div></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig"><b>kernel_name</b>&lt;&lt;&lt; <b>grid</b>, <b>block</b> &gt;&gt;&gt;(<b>参数</b>);</div>
+  <div class="bd">
+    <div class="use">host 上的<b>启动语句</b>，<code>&lt;&lt;&lt; &gt;&gt;&gt;</code> 里的东西叫<b>执行配置 execution configuration</b>。</div>
+    <div class="pl"><code>grid</code> — <b>网格里有几个块</b>，先写！类型是 <code>dim3</code>，写一个整数表示一维。</div>
+    <div class="pl"><code>block</code> — <b>每个块里有几个线程</b>，后写。</div>
+    <div class="pl"><code>dim3 b(3,2)</code> 意思是 \((3,2,1)\)——<b>没写的维度自动是 1</b>，对应的下标只能取 0。想用 x 和 z 就写 <code>dim3(4,1,3)</code>。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>dim3 b(3,3,3);
+dim3 g(20,100);
+foo&lt;&lt;&lt;g, b&gt;&gt;&gt;();        <span class="c">// 20x100 的网格，每块 3x3x3 个线程</span>
+foo&lt;&lt;&lt;10, b&gt;&gt;&gt;();       <span class="c">// 10 个块的一维网格，每块 3x3x3</span>
+foo&lt;&lt;&lt;g, 256&gt;&gt;&gt;();      <span class="c">// 20x100 的网格，每块 256 个线程</span>
+foo&lt;&lt;&lt;10, 256&gt;&gt;&gt;();     <span class="c">// 一维网格一维块，最常见的简写</span></code></pre></div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">cudaMalloc(&amp;<b>d_ptr</b>, <b>bytes</b>); &nbsp; cudaMemcpy(<b>dst</b>, <b>src</b>, <b>bytes</b>, <b>direction</b>); &nbsp; cudaDeviceSynchronize(); &nbsp; cudaFree(<b>d_ptr</b>);</div>
+  <div class="bd">
+    <div class="use">GPU 有自己的显存，<b>CPU 不能直接读写</b>，所以数据要先搬过去、算完再搬回来。</div>
+    <div class="pl"><code>d_ptr</code> — 显存指针。<code>cudaMalloc</code> <b>要传指针的地址</b>（<code>&amp;d_A</code>），因为它要把分配到的地址写回给你。</div>
+    <div class="pl"><code>bytes</code> — <b>字节数</b>，不是元素个数：<code>19*37*sizeof(float)</code>。</div>
+    <div class="pl"><code>dst</code> / <code>src</code> — 目的地、来源，顺序是<b>先目的地后来源</b>（和 C 的 <code>memcpy</code> 一样）。</div>
+    <div class="pl"><code>direction</code> — 往哪个方向搬：<b><code>cudaMemcpyHostToDevice</code></b>（输入拷进去）或 <b><code>cudaMemcpyDeviceToHost</code></b>（结果拷回来）。</div>
+    <div class="pl"><code>cudaDeviceSynchronize()</code> — 没有参数：<b>挡在这里等 GPU 把前面发出的活全部做完</b>。</div>
+    <div class="ex"><span class="exl">PPT 例子</span><pre><code>__global__ void hello() { printf("Hello world\n"); }
+int main() {
+  hello&lt;&lt;&lt;1,10&gt;&gt;&gt;();            <span class="c">// 1 个块 x 10 个线程 = 10 个线程</span>
+  <b>cudaDeviceSynchronize();</b>     <span class="c">// 不加这句，main 可能先结束，什么都看不到</span>
+  return 1;
+}</code></pre>
+    <div class="cap"><b>kernel 启动是异步的</b>：CPU 发出 <code>&lt;&lt;&lt; &gt;&gt;&gt;</code> 之后立刻往下走，不等 GPU。所以 CPU 用结果前必须 <code>cudaDeviceSynchronize()</code>；普通的 <code>cudaMemcpy</code> 本身也是阻塞的，会替你等前面的 kernel。</div></div>
+  </div>
+</div>
+
+<h4>4. 网格尺寸与边界检查</h4>
 <div class="f">
   <div class="fm">\(G_x=\left\lceil \dfrac{N}{B_x}\right\rceil=\) <code>(N+Bx-1)/Bx</code>，\(G_y=\left\lceil \dfrac{M}{B_y}\right\rceil\)</div>
   <div class="lg"><div>线程数几乎总是比元素多，所以 kernel 里<b>必须写 <code>if (row&lt;M &amp;&amp; col&lt;N)</code></b>，否则越界写内存。</div></div>
 </div>
 
-<h4>4. 主机与设备之间的数据搬运</h4>
-<ul>
-  <li>GPU 有自己的显存，CPU 不能直接读写：<code>cudaMalloc</code> 在显存上分配 → <b><code>cudaMemcpy(d_A, A, bytes, cudaMemcpyHostToDevice)</code></b> 把输入拷进去 → 启动 kernel → <b><code>cudaMemcpy(C, d_C, bytes, cudaMemcpyDeviceToHost)</code></b> 把结果拷回来。</li>
-  <li><b>kernel 启动是异步的</b>：CPU 发出 <code>kernel&lt;&lt;&lt;...&gt;&gt;&gt;()</code> 后立刻继续往下走，并不等 GPU 算完。</li>
-  <li>所以 CPU 用结果之前必须等待：<b><code>cudaDeviceSynchronize()</code></b>（显式等 GPU 把前面的活干完）。普通的 <code>cudaMemcpy</code> 本身也是阻塞的，会等前面的 kernel 结束。</li>
-</ul>
+<div class="note"><span class="nt">完整流程</span><code>cudaMalloc</code> 开显存 → <code>cudaMemcpy(..., HostToDevice)</code> 把 \(A,B\) 拷进去 → <code>kernel&lt;&lt;&lt;grid,block&gt;&gt;&gt;(...)</code> → <code>cudaDeviceSynchronize()</code> → <code>cudaMemcpy(..., DeviceToHost)</code> 把 \(C\) 拷回来 → <code>cudaFree</code>。<b>本题 (c) 要你描述的就是这一串。</b></div>
 
 <h3 class="sh g">题目与解答</h3>
 
@@ -607,6 +833,13 @@ cudaMemcpy(C,d_C,19*37*sizeof(float),cudaMemcpyDeviceToHost);</code></pre>
   <li>同一个 warp 的多条 lane 访问<b>同一 bank 的不同地址</b> → 冲突，硬件只能一次一个地串行；\(n\) 路冲突就慢 \(n\) 倍。（访问<b>同一个地址</b>是广播，不算冲突。）</li>
   <li><b>解决办法：给行加 1 列 padding</b>，让每行的起始 bank 错开。</li>
 </ul>
+<div class="ex"><span class="exl">PPT 例子</span><pre><code>__shared__ float tile[32]<b>[33]</b>;          <span class="c">// 本来是 [32][32]，多留 1 列</span>
+tile[threadIdx.y][threadIdx.x] = input;
+__syncthreads();
+float v = tile[threadIdx.x][threadIdx.y];  <span class="c">// 转置访问 = 按列读</span></code></pre>
+<div class="cap">32 个线程<b>按列</b>读同一列时：<br>
+没加 padding 的 <code>tile[32][32]</code>，第 row 行第 col 列的字下标 \(=32\cdot\text{row}+\text{col}\)，bank \(=\text{col}\bmod 32\) —— 一整列的 col 都一样，<b>32 个线程全撞在同一个 bank 上（32 路冲突）</b>。<br>
+加了 padding 的 <code>tile[32][33]</code>，字下标 \(=33\cdot\text{row}+\text{col}\)，bank \(=(\text{row}+\text{col})\bmod 32\) —— row 各不相同，<b>32 个线程落在 32 个不同 bank，无冲突</b>。</div></div>
 
 <h4>5. 两者是完全不同的两件事</h4>
 <div class="tw">
@@ -722,14 +955,54 @@ C[r*N+c]=sum;</code></pre>
   </div>
 </div>
 
-<h4>3. 两道 <code>__syncthreads()</code> 分别挡什么</h4>
+<h4>3. 两个关键字：每个参数是什么意思</h4>
+
+<div class="api">
+  <div class="sig">__shared__ float <b>As</b>[<b>T</b>][<b>T</b>];</div>
+  <div class="bd">
+    <div class="use"><code>__shared__</code> 是写在<b>变量声明前面</b>的前缀，表示这块数组放在<b>片上共享内存</b>里：<b>一个 block 共用一份</b>，块内所有线程都能读写，块一结束就没了。</div>
+    <div class="pl"><code>As</code> — 变量名，随便起。一个 tile 通常要开两块（<code>As</code> 存 \(A\) 的 tile，<code>Bs</code> 存 \(B\) 的 tile）。</div>
+    <div class="pl"><code>[T][T]</code> — <b>大小必须是编译时就能定的常数</b>，不能写成变量。占用 = \(T\times T\times4\) 字节（FP32）；\(T=16\) 时两块共 \(2\times16\times16\times4=\mathbf{2}\) KiB。</div>
+    <div class="pl">对比：<b>寄存器</b>每个线程私有、最快，累加值 <code>sum</code> 放这儿；<b>共享内存</b>一个块共用，用来放要被块内多个线程重复读的 tile；<b>全局显存</b>所有线程可见但最慢。</div>
+  </div>
+</div>
+
+<div class="api">
+  <div class="sig">__syncthreads();</div>
+  <div class="bd">
+    <div class="use">没有参数的<b>块内栅栏（barrier）</b>：<b>块里所有线程都走到这一行之前，谁也不准往下走</b>。它只同步<b>同一个 block</b> 内的线程，不同 block 之间管不着。</div>
+    <div class="pl"><b>所有线程都必须执行到它</b>。如果越界线程提前 <code>return</code>，剩下的线程永远等不齐 → 死锁。所以边界要靠<b>载入时填 0 + 写回时判断</b>来处理，不能提前退出。</div>
+  </div>
+</div>
+
+<div class="ex"><span class="exl">PPT 例子</span><pre><code>__global__ void tiled16(const float* A, const float* B,
+                        float* C, int M, int N, int K) {
+  <b>__shared__</b> float As[16][16], Bs[16][16];
+  int x=threadIdx.x, y=threadIdx.y;
+  int r=16*blockIdx.y+y, c=16*blockIdx.x+x;
+  float sum=0.0f;
+  for (int k0=0; k0&lt;K; k0+=16) {           <span class="c">// 每一轮就是一个 stage</span>
+    As[y][x]=(r&lt;M &amp;&amp; k0+x&lt;K) ? A[r*K+k0+x] : 0.0f;      <span class="c">// 越界填 0</span>
+    Bs[y][x]=(k0+y&lt;K &amp;&amp; c&lt;N) ? B[(k0+y)*N+c] : 0.0f;
+    <b>__syncthreads();</b>                     <span class="c">// 第 1 道：等大家都搬完</span>
+    for (int kk=0; kk&lt;16; ++kk)
+      sum=fmaf(As[y][kk], Bs[kk][x], sum);  <span class="c">// 只读共享内存</span>
+    <b>__syncthreads();</b>                     <span class="c">// 第 2 道：等大家都用完</span>
+  }
+  if (r&lt;M &amp;&amp; c&lt;N) C[r*N+c]=sum;            <span class="c">// 全部算完才写一次</span>
+}
+dim3 block(16,16), grid((N+15)/16,(M+15)/16);
+tiled16&lt;&lt;&lt;grid,block&gt;&gt;&gt;(A,B,C,M,N,K);</code></pre>
+<div class="cap">课件上的完整分块 kernel，\(T=16\)。<b>本题 (b) 要你写的就是把 16 换成一般的 \(T\)。</b></div></div>
+
+<h4>4. 两道 <code>__syncthreads()</code> 分别挡什么</h4>
 <ul>
   <li><b>第 1 道（载入之后、计算之前）</b>：等块内所有线程都把自己负责的那个数写进共享内存，否则有人会<b>读到还没写入的位置</b>。</li>
   <li><b>第 2 道（计算之后、下一轮载入之前）</b>：等所有线程都用完这一 stage 的数据，否则跑得快的 warp 会<b>覆盖别人还在读的数据</b>。</li>
   <li><b>越界线程也必须执行这两个 barrier</b>：<code>__syncthreads()</code> 要求块内<b>所有</b>线程都到达，如果越界线程提前 <code>return</code>，剩下的线程会永远等不到 → 死锁或未定义行为。所以边界只能用 <b>载入时填 0、写回时 guard</b> 的办法处理，不能提前退出。</li>
 </ul>
 
-<h4>4. 任意尺寸（不能被 \(T\) 整除）</h4>
+<h4>5. 任意尺寸（不能被 \(T\) 整除）</h4>
 <ul>
   <li>载入时越界就写 <code>0.0f</code>（<b>零填充</b>：0 参与乘加不改变结果）。</li>
   <li>stage 数 \(=\lceil K/T\rceil=\) <code>(K+T-1)/T</code>；写回时判断 <code>if (r&lt;M &amp;&amp; c&lt;N)</code>。</li>
@@ -842,6 +1115,11 @@ C[r*N+c]=sum;</code></pre>
   </div>
 </div>
 
+<div class="ex"><span class="exl">PPT 例子</span><pre><code>double s = 0, a[];
+for (i = 0; i &lt; N; ++i)
+    s = s + a[i] * a[i];          <span class="c">// 一次迭代：1 乘 + 1 加 = 2 FLOPs</span></code></pre>
+<div class="cap">课件给的机器：\(P_{\max}=4\) GFLOP/s，\(b=10\) GB/s。这个循环每次迭代读<b>一个 double = 8 字节</b>，做 2 FLOPs，所以 \(I=2/8=0.25\) FLOP/B。拐点 \(I^{*}=4/10=0.4\)，\(0.25&lt;0.4\) → <b>带宽受限</b>，可达性能 \(P=b\cdot I=10\times0.25=\mathbf{2.5}\) GFLOP/s，只有峰值的 62.5%。</div></div>
+
 <h4>3. 算得快的小技巧与注意点</h4>
 <ul>
   <li><b>\(\dfrac{\text{TFLOP/s}}{\text{TB/s}}=\dfrac{\text{GFLOP}}{\text{GB}}=\text{FLOP/B}\)</b>：同是十进制单位，\(10^{12}\)、\(10^{9}\) 直接约掉，不用展开成一长串 0。</li>
@@ -902,6 +1180,15 @@ C[r*N+c]=sum;</code></pre>
 
 <h3 class="sh">知识精讲</h3>
 
+<div class="sym">
+  <div><span class="st">这道题的符号</span><b>token</b> = 模型处理的最小单位（一个词或半个词）；<b>prefill</b> = 一次性把整段提示词喂进去（\(L\) 很大）；<b>decode（逐 token 解码）</b> = 之后一个字一个字往外吐（每步 \(L=1\)）。</div>
+  <div><b>GEMM</b> = general matrix multiply，通用矩阵乘；\(Y=XW\) 里 \(X\) 是输入激活、\(W\) 是权重、\(Y\) 是输出。</div>
+  <div>\(K^{T}\) 的上标 \(T\) 是<b>转置</b>（行列对调）；\(\sqrt{d}\) 是<b>根号 \(d\)</b>；<b>softmax</b> = 把一行数变成和为 1 的概率，<b>形状不变</b>，这里不计它的 FLOPs。</div>
+  <div>\(W_{\text{FLOPs}}\) = 浮点运算总数，\(\text{AI}=W/\text{bytes}\) = <b>算术强度</b>，\(P_{\max}\) = 峰值算力，\(b_{\text{HBM}}\) = 显存带宽，\(I^{*}=P_{\max}/b_{\text{HBM}}\) = <b>拐点</b>（同第 6 题）。</div>
+  <div><b>BF16</b> = 16 位浮点，<b>每个数 2 字节</b>；MiB \(=2^{20}\) 字节，GB \(=10^{9}\) 字节（<b>带 i 的才是 2 的幂</b>）。</div>
+  <div>下标 \(h\) 表示<b>第 \(h\) 个注意力头</b>；\(a\ll b\) 表示 \(a\) <b>远小于</b> \(b\)。</div>
+</div>
+
 <h4>1. 记号</h4>
 <div class="tw">
 <table>
@@ -924,6 +1211,9 @@ C[r*N+c]=sum;</code></pre>
   <div class="fm">\(\text{AI}=\dfrac{2LDF}{b\,(LD+DF+LF)}\)</div>
   <div class="lg"><div>“理想下界”= 每个输入只从 HBM 读一次、每个输出只写一次。</div></div>
 </div>
+<div class="ex"><span class="exl">PPT 原话</span>
+<div class="cap">课件写的是 \(X\in\mathbb{R}^{B_{\text{tok}}\times D}\)、\(W\in\mathbb{R}^{D\times F}\)、\(Y\in\mathbb{R}^{B_{\text{tok}}\times F}\)，\(\text{FLOPs}_{\text{forward}}\approx 2B_{\text{tok}}DF\)。<br>
+这里的 \(B_{\text{tok}}=B\cdot L\)（批大小 × 序列长度）：实现里会把三维的 \((B,L,D)\) <b>压扁成二维 \((B_{\text{tok}},D)\)</b> 再调 GEMM。本题批大小是 1，所以 \(B_{\text{tok}}=L\)，公式就是上面的 \(2LDF\)。</div></div>
 <ul>
   <li><b>\(L\) 大（prefill）</b>：\(LD,LF\) 项主导，权重被 \(L\) 个 token 反复复用 → AI 很高 → <b>算力受限</b>。</li>
   <li><b>\(L\) 小（逐 token 解码）</b>：分母被权重项 \(DF\) 吃掉，\(\text{AI}\approx\dfrac{2LDF}{b\,DF}=\dfrac{2L}{b}\)，BF16 下 <b>\(\text{AI}\approx L\)</b>。\(L=1\) 时 AI≈1，离拐点 153 差两个数量级 → <b>严重带宽受限：时间几乎全花在把权重搬进来</b>。</li>
@@ -1054,6 +1344,13 @@ C[r*N+c]=sum;</code></pre>
   </div>
 </div>
 
+<div class="ex"><span class="exl">PPT 例子</span>
+<div class="cap">课件给的 \(4\times4\) 阵列、\(f=1\) GHz：理想峰值 \(P_{\text{peak}}=2\times4^2\times10^9=\mathbf{32}\) GFLOP/s，固定的波前开销 \(2N-2=6\) 拍。<br>
+\(K=4\)：\(\eta=4/(4+6)=40.0\%\) → 12.8 GFLOP/s；<br>
+\(K=16\)：\(\eta=16/22=72.7\%\) → 23.3 GFLOP/s；<br>
+\(K=32\)：\(\eta=32/38=84.2\%\) → 26.9 GFLOP/s。<br>
+<b>PE 数一样、频率一样，只是每个输出累加得更长，利用率就上去了</b>——因为那 6 拍的开销被摊薄了。\(K=128\) 时已经到 95.5%。</div></div>
+
 <h4>3. 两种数据流的对比</h4>
 <div class="tw">
 <table>
@@ -1157,6 +1454,12 @@ C[r*N+c]=sum;</code></pre>
     <div><b>只要串行部分还在，加速比就封顶在 \(1/f_s\)</b>——哪怕被加速的那部分快到 0 秒。</div>
   </div>
 </div>
+
+<div class="ex"><span class="exl">PPT 例子</span>
+<div class="cap">课件上的例子：一个串行程序 \(T_{\text{serial}}=20\) 秒，其中 <b>90% 可以完美并行</b>（\(p=0.9\)，\(f_s=0.1\)）。<br>
+可并行部分用 \(P\) 个核：\(0.9\times20/P=18/P\) 秒；不能并行的部分永远是 \(0.1\times20=2\) 秒。<br>
+所以 \(T_{\text{parallel}}=\dfrac{18}{P}+2\)，加速比 \(S=\dfrac{20}{18/P+2}\)。<br>
+\(P\to\infty\) 时 \(S\to 20/2=\mathbf{10}=1/f_s\)。课件还列了：可并行 99% 时上限 100 倍，99.9% 时上限 1000 倍——<b>上限只由串行比例决定，和核数无关</b>。</div></div>
 
 <h4>2. 两个模型怎么串起来用</h4>
 <ol>
